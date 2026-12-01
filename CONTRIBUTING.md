@@ -103,6 +103,12 @@ frame that applies it. If a change needs real input — pointer capture semantic
 across elements, say — that is a reason to reach for a Playwright script, not
 to skip the check.
 
+## Documenting a feature
+
+Describe a new feature or option in the guide it belongs to under `docs/`. The README's
+Features list stays at a few grouped lines: link a new guide section from the line it
+fits, rather than adding a bullet.
+
 ## Commit messages
 
 `Topic: a declarative sentence` — see `git log`.
