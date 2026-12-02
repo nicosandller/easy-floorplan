@@ -18,6 +18,8 @@ and control your home in 2D or 3D.
 
 https://github.com/user-attachments/assets/ee1d5fb9-e40e-43af-a748-70698e2e455e
 
+See [Shared floorplans](docs/shared-floorplan.md) for using the Area card to display one source drawing with different view settings across dashboards.
+
 ## Features
 
 - **Multipane windows and doors** — stack window panes with independent opening motions, or combine glass and solid door panels. Choose proportions and frame colors. See [Multipane configuration](docs/window-multipane.md).
