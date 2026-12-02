@@ -1,3 +1,4 @@
+import { windowPanes, paneOpening } from "./window-panes";
 import { FurnitureModelCache } from "./furniture-model-cache";
 import { furnitureModelBounds, normalizeElevationFrom } from "./symbol-model";
 import { LitElement, html, css, svg, nothing, type TemplateResult, type PropertyValues } from "lit";
@@ -67,6 +68,7 @@ import {
 import {
   WALL_THICKNESS,
   renderOpening,
+  openingMotion,
   openingHitSize,
   renderWallMask,
   imageFitRatio,
@@ -1404,6 +1406,13 @@ export class FloorplanCard extends LitElement {
     const amount = this._openingAmount(o, renderHass);
     const shutterState = o.shutterEntity ? renderHass?.states[o.shutterEntity] : undefined;
     return {
+      panes: windowPanes(o).map((p) => {
+        const leaf = paneOpening(o, p);
+        // Vertical sliders use the same 0..100 cover position as hinged panes.
+        const state = leaf.entity ? renderHass?.states[leaf.entity] : undefined;
+        return { positionAware: typeof state?.attributes?.current_position === "number", amount: p.motion === "fixed" ? 0 : resolveOpeningAmount(leaf, state),
+          active: p.motion !== "fixed" && openingIsActive(leaf, state) };
+      }),
       color: SKIN_WALL,
       // The closed tone (issue #228). Absent, the moving parts stay
       // the wall colour, which is what a closed opening always was —
@@ -1418,6 +1427,7 @@ export class FloorplanCard extends LitElement {
           itemIsOffline(o, o.entity ? renderHass?.states[o.entity]?.state : undefined)
           ? undefined
           : o.inactiveColor,
+      positionAware: typeof (o.entity ? renderHass?.states[o.entity]?.attributes?.current_position : undefined) === "number",
       open: amount > 0,
       amount,
       tilt: this._openingTilt(o, renderHass),
@@ -1459,6 +1469,7 @@ export class FloorplanCard extends LitElement {
     const shutter = style.shutter;
     return {
       ...style,
+      panes: style.panes?.map((p, i) => ({ ...p, amount: at(`pane${i}`, p.amount) })),
       amount,
       open: amount > 0,
       tilt: at("tilt", style.tilt ?? 0),
@@ -2788,8 +2799,12 @@ export class FloorplanCard extends LitElement {
     // keeps the flat plan's own walls, furniture and opening symbols, and the
     // standing layer is skipped outright rather than drawn with no height.
     const standing = iso && frame.wallHeight > 0;
-    // Nothing to travel while nothing stands: the leaf's CSS transition has it.
-    if (!standing) this._openingTween.stop();
+    // Top-hinged flat symbols change shape, so CSS transforms cannot animate
+    // them. Share the standing panels' clock, including replay/reduced motion.
+    this._openingTween.setDuration(
+      !replayState.enabled && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+        ? OPENING_TWEEN_MS : 0
+    );
     const projTransform = planProjectionTransform(frame);
     const dimPad = WALL_THICKNESS + (iso ? frame.wallHeight : 0);
     const effHass = this.hass && renderHass ? { ...this.hass, states: { ...this.hass.states, ...renderHass.states } } : (this.hass ?? (renderHass as unknown as HomeAssistant));
@@ -2854,6 +2869,10 @@ export class FloorplanCard extends LitElement {
     const effectiveOpenings = active.isOutdoor
       ? [...active.openings.filter((o) => !indoorOpenings.some((io) => io.id === o.id)), ...indoorOpenings]
       : [...active.openings, ...indoorOpenings];
+
+    if (!standing && !effectiveOpenings.some((o) => openingMotion(o) === "awning")) {
+      this._openingTween.stop();
+    }
 
     const generatedRoomWalls = active.areas.flatMap((a) => rectAreaSideWalls(a.id, a.points, a.sideWalls ?? {}));
     const roomWallSegments = [...ownWalls, ...indoorWalls, ...generatedRoomWalls];
@@ -3322,7 +3341,10 @@ export class FloorplanCard extends LitElement {
                 standing ? [] : effectiveOpenings,
                 (o, i) => o.id || i,
                 (o) => {
-                  const symbol = renderOpening(o, this._openingStyle(o, renderHass));
+                  const style = this._openingStyle(o, renderHass);
+                  const symbol = renderOpening(o, openingMotion(o) === "awning"
+                    ? { ...style, amount: this._openingTween.value(`${o.id}:leaf`, style.amount ?? (style.open === false ? 0 : 1)) }
+                    : style);
                   // Only an opening that answers gets a hit target — the same test
                   // devices get (issue #134), so an unbound opening is not a button
                   // that does nothing. A shutter-only opening does answer, which is
