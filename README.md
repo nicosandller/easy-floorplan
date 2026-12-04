@@ -22,46 +22,15 @@ See [Shared floorplans](docs/shared-floorplan.md) for using the Area card to dis
 
 ## Features
 
-- **Multipane windows and doors** — stack window panes with independent opening motions, or combine glass and solid door panels. Choose proportions and frame colors. See [Multipane configuration](docs/window-multipane.md).
+- **Visual editor** — draw walls, doors, windows and furniture, or [trace an existing plan](docs/editor.md#tracing-over-an-existing-plan).
+- **Live devices** — control lights and switches, and watch doors, windows and covers move, with [badges](docs/elements.md#devices) for readings.
+- **Lighting** — light from your lamps, day/night dimming, [sunlight](docs/lighting.md), moonlight and [ambient daylight](docs/ambient-daylight.md).
+- **Rooms and presence** — zoom into [rooms](docs/elements.md#areas), show presence and [track positions](docs/elements.md#live-position-trackers).
+- **Multiple floors** — switch floors or [take the stairs](docs/behavior.md#stairs-that-change-floor), with [summary badges](docs/floor-summaries.md) per floor.
+- **2D and 3D** — the same plan flat or [raised](docs/appearance.md#3d-view), with [multipane windows and doors](docs/window-multipane.md), [roofs](docs/roofs.md) and a [whole-house view](docs/outdoor-3d-stacking.md).
+- **Appearance** — [skins](docs/appearance.md#skins), named colors, [zoom and pan](docs/appearance.md#zoom-buttons-and-dragging), and a plan that scales to your screen.
 
-- **Trace a plan** — load a PDF or image in the editor, calibrate its scale and trace walls over it. See [Tracing over an existing plan](docs/editor.md#tracing-over-an-existing-plan).
-
-- **Visual editing** — draw walls, snap doors and windows into place, and arrange
-  furniture, text and devices with undo/redo, copy/paste and position locking.
-  Room edges can mix wall, divider and open segments, and adjoining rooms can be
-  joined with a Shift-click. See [Areas](docs/elements.md#areas).
-- **Plan check** — the editor flags wall ends that nearly meet and walls drawn on top of each other, with one-click Join / Remove / Trim. See [Plan check](docs/editor.md#plan-check).
-- **Live devices** — control lights and switches, show sensor readings, and follow
-  doors, windows, shutters, awnings and curtains as they open and close. Device
-  labels can sit on any side, or [pick the clearest one](docs/elements.md#devices) (`labelPosition: auto`).
-- **Readings in the badge** — a value badge shows the reading inside the circle, rounded
-  to fit; set `badgeDecimals` to keep decimals (`18.4°`) or follow the entity's display
-  precision. See [Item (device)](docs/configuration.md#item-device).
-- **Fill-level icons** — a badge's icon fills with its reading, so a drop shows humidity
-  and a battery its charge. See [Devices](docs/elements.md#devices) (`fill`).
-- **Lighting** — colored light from your lamps and spots, day/night dimming, sunlight,
-  moonlight and ambient daylight, with sunlight at the sun's real height on
-  [vertical sections](docs/lighting.md#sunlight-on-a-section).
-- **Rooms and presence** — zoom into rooms, link Home Assistant areas, show
-  presence ripples and track positions from distance sensors.
-- **Profile pictures** — show a person's Home Assistant picture in their badge
-  (`badgeContent: picture`), clipped to the badge shape. See [Profile pictures](docs/elements.md#profile-pictures).
-- **Zoom and pan** — opt-in +/− buttons that hold a zoom level, and dragging the
-  plan around while zoomed, with a mouse or one finger (`zoomControls`). See
-  [Zoom buttons and dragging](docs/appearance.md#zoom-buttons-and-dragging).
-- **Multiple floors** — switch between floors or navigate with a staircase.
-- **Floor summaries** — aggregated floor badges (temp, humidity, presence, lights, windows) directly in the switcher.
-- **Spatial telemetry callouts** — floating HUD info-panels with SVG leader lines anchored to rooms, furniture, roofs or coordinates in 2D and 3D.
-- **Furniture actions** — give a piece a tap, hold or double-tap action. A round
-  action icon marks it, or set `showIcon: false` to make the drawing itself the
-  button. See [actions on furniture](docs/behavior.md#actions-on-furniture).
-- **2D and 3D views** — display the same plan flat or with raised walls and furniture.
-- **[3D furniture models](docs/appearance.md#detailed-3d-furniture)** — 35 opt-in detailed furniture models in the isometric view (`furniture3d`), with an optional separate furniture cut height.
-- **Window sill height** — draw floor-to-ceiling or high windows in 3D with `sill`. See [Configuration](docs/configuration.md#opening-door--window--skylight--passage).
-- **Tilt-and-turn windows** — tell tilted from swung open with a second sensor (`tiltEntity`). See [Tilt-and-turn windows](docs/configuration.md#tilt-and-turn-windows).
-- **Outdoor courtyard & 3D stacked house** — exterior view of the entire house stacking all levels at physical elevations, with ground slabs and 3D roofs.
-- **Appearance** — choose skins and named colors, add a background image to trace
-  (inverted, or swapped for a dark version, in dark mode), and let the plan scale to your screen.
+The [guides](#documentation) cover every feature and option.
 
 ## Installation
 
@@ -121,7 +90,8 @@ editor and locking finished elements in place.
 
 | Guide | What it covers |
 | --- | --- |
-| <a name="locking-elements-in-place"></a>[Editor](docs/editor.md) | Applying changes and locking elements in place. |
+| [Editor tasks](docs/editor-tasks.md) | Five walkthroughs: draw walls, place a door or window, bind a sensor, make a light glow, add a floor. |
+| <a name="locking-elements-in-place"></a>[Editor](docs/editor.md) | Applying changes, plan check and locking elements in place. |
 | [Editor workspace](docs/editor-workspace.md) | Drawing tools, settings tabs, zoom and phone layouts, with screenshots. |
 | <a name="elements"></a><a name="devices"></a><a name="animations"></a><a name="press-feedback"></a><a name="doors-windows-skylights--passages"></a><a name="areas"></a><a name="live-position-trackers"></a><a name="presence-ripples"></a><a name="fans"></a>[Elements and controls](docs/elements.md) | Devices, openings, rooms, trackers and animations, with examples. |
 | <a name="configuration-reference"></a><a name="more-readings-per-device"></a>[Configuration](docs/configuration.md) | YAML keys, defaults, coordinates and a complete example. |
