@@ -18,7 +18,7 @@ export class AreaFloorplanCard extends LitElement {
   private _unsubscribe?: () => void;
   private _connection?: HomeAssistant["connection"];
   private _card = new FloorplanCard();
-  static styles = css`:host { display:block; height:100%; } easy-floorplan-card { display:block; height:100%; }`;
+  static styles = css`:host { display:block; height:100%; } easy-floorplan-card { display:block; height:100%; } ha-card { padding:16px; }`;
   static getStubConfig() { return { type: "custom:easy-floorplan-area-card", source: { view: "" } }; }
   getCardSize() { return this._card.getCardSize(); }
   getGridOptions() { return this._card.getGridOptions(); }
@@ -56,13 +56,15 @@ export class AreaFloorplanCard extends LitElement {
     this._stopWatch();
     this._connection = connection;
     const request = ++this._watchRequest;
-    void connection.subscribeEvents(() => { void this._load(); }, "lovelace_updated").then(unsubscribe => {
+    void connection.subscribeEvents((event: { data?: { url_path?: string | null } }) => {
+      if ((event.data?.url_path || null) === (this._raw?.source.dashboard || null)) void this._load();
+    }, "lovelace_updated").then(unsubscribe => {
       if (this.isConnected && request === this._watchRequest) this._unsubscribe = unsubscribe;
       else unsubscribe();
     }).catch(() => { /* Retry and reopening remain available. */ });
   }
   private async _load(): Promise<void> {
-    if (!this.isConnected || !this.hass || !this._raw) return;
+    if (!this.isConnected || !this.hass || !this._raw || !this._raw.source.view?.trim()) return;
     const request = ++this._request, raw = this._raw;
     this._loading = true;
     this._error = undefined;
@@ -74,7 +76,7 @@ export class AreaFloorplanCard extends LitElement {
       this._card.setConfig(config);
       this._config = config;
     } catch (error) {
-      if (request === this._request) this._error = error instanceof Error ? error.message : String(error);
+      if (request === this._request) this._error = error && typeof error === "object" && "message" in error ? String(error.message) : String(error);
     } finally {
       if (request === this._request) { this._loading = false; this.requestUpdate(); }
     }
@@ -87,8 +89,8 @@ export class AreaFloorplanCard extends LitElement {
     }
   }
   protected render() {
-    if (this._error) return html`<ha-card><p role="alert">${this._error}</p><button @click=${() => this._load()}>Retry source</button></ha-card>`;
-    if (!this._config) return html`<ha-card><p role="status">${this._raw?.source?.view ? "Loading floorplan source…" : "Set source.view in YAML to choose a source floorplan."}</p></ha-card>`;
+    if (this._error) return html`<ha-card><p role="alert">${this._error}</p><ha-button @click=${() => this._load()}>Retry source</ha-button></ha-card>`;
+    if (!this._config) return html`<ha-card><p role="status">${this._raw?.source?.view?.trim() ? "Loading floorplan source…" : "Set source.view in YAML to choose a source floorplan."}</p></ha-card>`;
     return html`${this._card}`;
   }
 }

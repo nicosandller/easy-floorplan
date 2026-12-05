@@ -10,10 +10,12 @@ describe('shared whole floorplans', () => {
   const dashboard={views:[{path:'house',sections:[{cards:[{type:'vertical-stack',cards:[{type:'conditional',card:base}]}]}]}]};
   expect(findSourceCard(dashboard,local.source)).toBe(base);
   expect(findSourceCard({views:[{cards:[base]}]},{view:'0'})).toBe(base);
+  expect(findSourceCard({views:[{path:'',cards:[base]}]},{view:'0'})).toBe(base);
  });
  it('requires an index for ambiguous views and rejects invalid choices', () => {
   const d={views:[{path:'house',cards:[base,base]}]};
   expect(()=>findSourceCard(d,local.source)).toThrow('several');
+  expect(()=>findSourceCard(d,{...local.source,card_index:null} as any)).toThrow('several');
   expect(findSourceCard(d,{...local.source,card_index:1})).toBe(base);
   for(const card_index of [-1,0.5,2]) expect(()=>findSourceCard(d,{...local.source,card_index})).toThrow('not found');
   expect(()=>findSourceCard(d,{view:'missing'})).toThrow('view not found');

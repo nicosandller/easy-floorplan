@@ -18,8 +18,6 @@ and control your home in 2D or 3D.
 
 https://github.com/user-attachments/assets/ee1d5fb9-e40e-43af-a748-70698e2e455e
 
-See [Shared floorplans](docs/shared-floorplan.md) for using the Area card to display one source drawing with different view settings across dashboards.
-
 ## Features
 
 - **Visual editor** — draw walls, doors, windows and furniture, or [trace an existing plan](docs/editor.md#tracing-over-an-existing-plan).
@@ -90,6 +88,7 @@ editor and locking finished elements in place.
 
 | Guide | What it covers |
 | --- | --- |
+| [Shared floorplans](docs/shared-floorplan.md) | Display one source drawing across dashboards with independent view settings. |
 | [Editor tasks](docs/editor-tasks.md) | Five walkthroughs: draw walls, place a door or window, bind a sensor, make a light glow, add a floor. |
 | <a name="locking-elements-in-place"></a>[Editor](docs/editor.md) | Applying changes, plan check and locking elements in place. |
 | [Editor workspace](docs/editor-workspace.md) | Drawing tools, settings tabs, zoom and phone layouts, with screenshots. |

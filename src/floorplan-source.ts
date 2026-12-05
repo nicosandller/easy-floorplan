@@ -5,7 +5,7 @@ interface View { path?: string; cards?: unknown[]; sections?: { cards?: unknown[
 interface Dashboard { views?: View[] }
 
 export function findSourceCard(dashboard: Dashboard, source: FloorplanSource): FloorplanCardConfig {
-  const view = dashboard.views?.find((v, i) => (v.path ?? String(i)) === source.view);
+  const view = dashboard.views?.find((v, i) => (v.path || String(i)) === source.view);
   if (!view) throw new Error(`Source view not found: ${source.view}`);
   const found: FloorplanCardConfig[] = [];
   const walk = (value: unknown): void => {
@@ -17,7 +17,7 @@ export function findSourceCard(dashboard: Dashboard, source: FloorplanSource): F
   };
   view.cards?.forEach(walk);
   view.sections?.forEach((s) => s.cards?.forEach(walk));
-  if (source.card_index === undefined && found.length > 1) throw new Error("Source view has several floorplan cards; set source.card_index (starting at 0)");
+  if (source.card_index == null && found.length > 1) throw new Error("Source view has several floorplan cards; set source.card_index (starting at 0)");
   const index = source.card_index ?? 0;
   if (!Number.isInteger(index) || index < 0 || !found[index]) throw new Error("Source floorplan card not found");
   return found[index];

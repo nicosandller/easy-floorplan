@@ -52,24 +52,28 @@ describe("source card", () => {
     expect(configOf(card)?.view).toBe("3d");
     expect(configOf(card)?.items).toHaveLength(2);
   });
-  it("shows source failures and can retry", async () => {
-    const callWS = vi.fn().mockRejectedValue(new Error("Not authorized to read dashboard"));
+  it.each([new Error("Not authorized to read dashboard"), { code: "unauthorized", message: "Not authorized to read dashboard" }])("shows source failures and can retry: %s", async (error) => {
+    const callWS = vi.fn().mockRejectedValue(error);
     const { card } = host(callWS);
     card.setConfig(local()); document.body.append(card);
     await vi.waitFor(() => expect(card.shadowRoot?.querySelector('[role="alert"]')?.textContent).toContain("Not authorized"));
     callWS.mockResolvedValue({ views: [{ path: "house", cards: [source()] }] });
-    (card.shadowRoot!.querySelector("button") as HTMLButtonElement).click();
+    (card.shadowRoot!.querySelector("ha-button") as HTMLButtonElement).click();
     await vi.waitFor(() => expect(configOf(card)).toBeDefined());
   });
   it("refreshes saved sources and unsubscribes when disconnected", async () => {
     const { card, hass, callWS } = host();
-    let saved!: () => void;
+    let saved!: (event: { data?: { url_path?: string | null } }) => void;
     const unsubscribe = vi.fn();
     hass.connection = { subscribeEvents: vi.fn((cb) => { saved = cb; return Promise.resolve(unsubscribe); }) } as unknown as HomeAssistant["connection"];
     card.setConfig(local()); document.body.append(card);
     await vi.waitFor(() => expect(configOf(card)).toBeDefined());
     const changed = source(); changed.items![0].x = 60;
-    callWS.mockResolvedValue({ views: [{ path: "house", cards: [changed] }] }); saved();
+    callWS.mockResolvedValue({ views: [{ path: "house", cards: [changed] }] });
+    saved({ data: { url_path: "unrelated" } });
+    await card.updateComplete;
+    expect(callWS).toHaveBeenCalledTimes(1);
+    saved({ data: { url_path: "lovelace-home" } });
     await vi.waitFor(() => expect(configOf(card)?.items?.[0].x).toBe(60));
     card.remove(); expect(unsubscribe).toHaveBeenCalled();
   });
@@ -78,7 +82,7 @@ describe("source card", () => {
 it('registers a second card while leaving the original editor available', async () => {
  await import('./index');
  const registrations=(window as any).customCards;
- expect(registrations.some((c:any)=>c.type==='easy-floorplan-area-card')).toBe(true);
+ expect(registrations.find((c:any)=>c.type==='easy-floorplan-area-card').preview).toBe(false);
  expect(registrations.some((c:any)=>c.type==='easy-floorplan-card')).toBe(true);
  const original=customElements.get('easy-floorplan-card') as any;
  expect((await original.getConfigElement()).tagName).toBe('EASY-FLOORPLAN-CARD-EDITOR');
@@ -99,4 +103,26 @@ it('cleans up a pending subscription on detach and reloads when reconnected', as
  callWS.mockResolvedValue({views:[{path:'house',cards:[changed]}]});
  document.body.append(card);
  await vi.waitFor(()=>expect(configOf(card)?.items?.[0].x).toBe(77));
+});
+
+it.each(["", "   "])("keeps the setup prompt for a blank source view: %s", async view => {
+ const {card,callWS}=host();
+ card.setConfig({...local(),source:{view}}); document.body.append(card);
+ await card.updateComplete;
+ expect(callWS).not.toHaveBeenCalled();
+ expect(card.shadowRoot!.querySelector('[role="status"]')).not.toBeNull();
+ expect(card.shadowRoot!.querySelector('[role="alert"]')).toBeNull();
+ card.setConfig(local());
+ await vi.waitFor(()=>expect(configOf(card)).toBeDefined());
+});
+it("reloads the default dashboard only for default-dashboard saves", async () => {
+ const {card,hass,callWS}=host();
+ let saved!: (event: any)=>void;
+ hass.connection={subscribeEvents:vi.fn(cb=>{saved=cb;return Promise.resolve(vi.fn());})} as any;
+ card.setConfig({...local(),source:{view:"house"}}); document.body.append(card);
+ await vi.waitFor(()=>expect(configOf(card)).toBeDefined());
+ saved({data:{url_path:"other"}});
+ expect(callWS).toHaveBeenCalledTimes(1);
+ saved({data:{url_path:null}});
+ await vi.waitFor(()=>expect(callWS).toHaveBeenCalledTimes(2));
 });

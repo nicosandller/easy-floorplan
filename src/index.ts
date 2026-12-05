@@ -21,7 +21,7 @@ w.customCards.push({
   type: "easy-floorplan-area-card",
   name: "Easy Floorplan Area",
   description: "Share an existing floorplan with independent view settings. Configure the source in YAML.",
-  preview: true,
+  preview: false,
   documentationURL: "https://github.com/nicosandller/easy-floorplan/blob/main/docs/shared-floorplan.md",
 });
 
