@@ -150,7 +150,7 @@ export class HistoryTimeline extends LitElement {
   private _getEntityLabel(event: HistoryEventInput): string {
     // Names are current registry metadata, even while the state is replayed.
     // Keep recorded names for entities that no longer exist in live HA.
-    const name = entityNameText(this.hass, event.entityId);
+    const name = entityNameText(this.hass, event.entityId)?.trim();
     if (name) return name;
     const attributes = event.attributes ?? {};
     const friendlyName = typeof attributes.friendly_name === "string" ? attributes.friendly_name : undefined;
@@ -242,7 +242,7 @@ export class HistoryTimeline extends LitElement {
             <span class="playhead-time">${this._formatTimestamp(this.currentTime)}</span>
           </div>
         </div>
-        ${guard([this.events, this.startTime, this.endTime, this._hidden, this.hass], () =>
+        ${guard([this.events, this.startTime, this.endTime, this._hidden, ...entities.map(id => this._getEntityLabel(entityGroups.get(id)![0]))], () =>
           entities.map((entityId, index) => {
           const laneEvents = entityGroups.get(entityId) ?? [];
           const row = index + 1;

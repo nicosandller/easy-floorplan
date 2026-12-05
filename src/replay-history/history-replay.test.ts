@@ -340,10 +340,19 @@ describe("HistoryTimeline", () => {
     expect(label()).toBe("kitchen ceiling");
     expect(formatter).toHaveBeenCalledWith(state);
     expect(timeline.shadowRoot!.querySelector(".lane-label")!.getAttribute("title")).toContain("kitchen ceiling");
+    const titles = vi.spyOn(timeline as any, "_formatEventTitle");
+    timeline.hass = { ...timeline.hass, states: { ...timeline.hass.states,
+      "sensor.power": { entity_id: "sensor.power", state: "42", attributes: {} } as HassEntity } };
+    await timeline.updateComplete;
+    expect(titles).not.toHaveBeenCalled();
+    expect(label()).toBe("kitchen ceiling");
     // Same events and states: a registry-only rename must invalidate the lanes.
     timeline.hass = { ...timeline.hass, formatEntityName: () => "New name" };
     await timeline.updateComplete;
     expect(label()).toBe("New name");
+    timeline.hass = { ...timeline.hass, formatEntityName: () => "   " };
+    await timeline.updateComplete;
+    expect(label()).toBe("Recorded name");
     timeline.hass = { ...timeline.hass, config: { version: "2025.10.0" },
       formatEntityName: () => { throw new Error("Old formatter must not be called"); } };
     await timeline.updateComplete;
