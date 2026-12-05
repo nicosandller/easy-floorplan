@@ -1,8 +1,6 @@
 import type { AreaFloorplanCardConfig as FloorplanCardConfig } from "./area-types";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import "./floorplan-card";
-import "./editor";
-import "./area-card";
+import "./index";
 
 import type { AreaFloorplanCard } from "./area-card";
 import type { HomeAssistant } from "./types";
@@ -80,7 +78,6 @@ describe("source card", () => {
 });
 
 it('registers a second card while leaving the original editor available', async () => {
- await import('./index');
  const registrations=(window as any).customCards;
  expect(registrations.find((c:any)=>c.type==='easy-floorplan-area-card').preview).toBe(false);
  expect(registrations.some((c:any)=>c.type==='easy-floorplan-card')).toBe(true);
