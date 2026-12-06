@@ -112,6 +112,14 @@ it.each(["", "   "])("keeps the setup prompt for a blank source view: %s", async
  card.setConfig(local());
  await vi.waitFor(()=>expect(configOf(card)).toBeDefined());
 });
+it.each([0, 1, null, false, {}])("shows a validation error for a non-string source view: %j", async view => {
+ const {card,callWS}=host();
+ card.setConfig({...local(),source:{view:view as unknown as string}}); document.body.append(card);
+ await vi.waitFor(()=>expect(card.shadowRoot?.querySelector('[role="alert"]')?.textContent).toContain("source.view must name a dashboard view path"));
+ expect(callWS).not.toHaveBeenCalled();
+ card.setConfig(local());
+ await vi.waitFor(()=>expect(configOf(card)).toBeDefined());
+});
 it("reloads the default dashboard only for default-dashboard saves", async () => {
  const {card,hass,callWS}=host();
  let saved!: (event: any)=>void;

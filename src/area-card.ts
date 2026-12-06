@@ -64,7 +64,8 @@ export class AreaFloorplanCard extends LitElement {
     }).catch(() => { /* Retry and reopening remain available. */ });
   }
   private async _load(): Promise<void> {
-    if (!this.isConnected || !this.hass || !this._raw || !this._raw.source.view?.trim()) return;
+    if (!this.isConnected || !this.hass || !this._raw) return;
+    if (typeof this._raw.source.view === "string" && !this._raw.source.view.trim()) return;
     const request = ++this._request, raw = this._raw;
     this._loading = true;
     this._error = undefined;
@@ -90,7 +91,7 @@ export class AreaFloorplanCard extends LitElement {
   }
   protected render() {
     if (this._error) return html`<ha-card><p role="alert">${this._error}</p><ha-button @click=${() => this._load()}>Retry source</ha-button></ha-card>`;
-    if (!this._config) return html`<ha-card><p role="status">${this._raw?.source?.view?.trim() ? "Loading floorplan source…" : "Set source.view in YAML to choose a source floorplan."}</p></ha-card>`;
+    if (!this._config) return html`<ha-card><p role="status">${typeof this._raw?.source?.view === "string" && this._raw.source.view.trim() ? "Loading floorplan source…" : "Set source.view in YAML to choose a source floorplan."}</p></ha-card>`;
     return html`${this._card}`;
   }
 }
