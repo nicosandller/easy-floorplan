@@ -3,8 +3,10 @@
 The editor keeps the drawing tools, plan and settings together. Select an object
 to edit its dimensions and other common properties. The **Selection** inspector
 shows labeled tabs for the remaining settings: Sensors or Readings, Style,
-Actions and Visibility, as applicable to that object. **Project** opens the plan's
+Actions and Visibility, as applicable to that object. **Layers** opens the list of available elements organized on thamatic groups and element categories. **Project** opens the plan's
 six settings destinations: Plan, Style, View, Lighting, Devices and Symbols.
+
+For details on managing layers, see [editor-layers](editor-layers.md)
 
 For the tasks themselves — drawing a wall, placing a door, binding a sensor — see
 [editor tasks](editor-tasks.md).

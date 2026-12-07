@@ -67,6 +67,12 @@ and the first thing you do is position it.
 Nothing about the rendered card reads this — it is an editing aid, and `locked: true` in
 the YAML changes nothing a viewer sees.
 
+**NOTE** : For an explanation of the differences between Layer Lock and Element Lock, see the Layers section.
+
+## Layers panel
+
+For details on managing layers, see [editor-layers](editor-layers.md)
+
 ## Tracing over an existing plan
 
 Open **Project → Plan → Trace template** and choose **Load PDF or image…**.
