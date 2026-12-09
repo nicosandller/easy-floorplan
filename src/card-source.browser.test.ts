@@ -1,0 +1,133 @@
+import type { AreaFloorplanCardConfig as FloorplanCardConfig } from "./area-types";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import "./index";
+
+import type { AreaFloorplanCard } from "./area-card";
+import type { HomeAssistant } from "./types";
+
+const source = (): import("./types").FloorplanCardConfig => ({ type: "custom:easy-floorplan-card", width: 400, height: 200,
+  areas: [{ id: "room", points: [{ x: 0, y: 0 }, { x: 180, y: 0 }, { x: 180, y: 180 }, { x: 0, y: 180 }] }],
+  walls: [{ id: "wall", x1: 0, y1: 0, x2: 400, y2: 0 }],
+  items: [{ id: "inside", kind: "light", entity: "light.inside", x: 50, y: 50 },
+    { id: "outside", kind: "light", entity: "light.outside", x: 300, y: 50 }],
+});
+const local = (view: "2d" | "3d" = "2d"): FloorplanCardConfig => ({ type: "custom:easy-floorplan-area-card", view,
+  source: { dashboard: "lovelace-home", view: "house" },
+} as FloorplanCardConfig);
+const configOf = (card: AreaFloorplanCard) => (card as unknown as { _config?: FloorplanCardConfig })._config;
+function host(callWS = vi.fn().mockResolvedValue({ views: [{ path: "house", cards: [source()] }] })) {
+  const card = document.createElement("easy-floorplan-area-card") as AreaFloorplanCard;
+  const hass = { callWS, states: {}, entities: {}, formatEntityState: (s: { state: string }) => s.state } as unknown as HomeAssistant;
+  card.hass = hass;
+  return { card, hass, callWS };
+}
+afterEach(() => { document.body.innerHTML = ""; });
+
+describe("source card", () => {
+  it.each(["2d", "3d"] as const)("renders the shared whole plan in %s", async (view) => {
+    const { card, callWS } = host();
+    card.setConfig(local(view)); document.body.append(card);
+    await vi.waitFor(() => expect(configOf(card)).toBeDefined());
+    await card.updateComplete;
+    await (card as any)._card.updateComplete;
+    expect(configOf(card)!.items!.map((i) => i.id)).toEqual(["inside", "outside"]);
+    expect((card as any)._card.shadowRoot!.querySelectorAll(".fp-item")).toHaveLength(2);
+    expect(!!(card as any)._card.shadowRoot!.querySelector(".fp-iso")).toBe(view === "3d");
+    card.hass = { ...card.hass!, states: {} };
+    await card.updateComplete;
+    await (card as any)._card.updateComplete;
+    expect(callWS).toHaveBeenCalledTimes(1);
+  });
+  it("does not install an obsolete response after a configuration change", async () => {
+    let resolve!: (v: unknown) => void;
+    const callWS = vi.fn().mockImplementationOnce(() => new Promise((r) => { resolve = r; }))
+      .mockResolvedValue({ views: [{ path: "house", cards: [source()] }] });
+    const { card } = host(callWS);
+    card.setConfig(local()); document.body.append(card);
+    card.setConfig(local("3d"));
+    resolve({ views: [{ path: "house", cards: [source()] }] });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(configOf(card)?.view).toBe("3d");
+    expect(configOf(card)?.items).toHaveLength(2);
+  });
+  it.each([new Error("Not authorized to read dashboard"), { code: "unauthorized", message: "Not authorized to read dashboard" }])("shows source failures and can retry: %s", async (error) => {
+    const callWS = vi.fn().mockRejectedValue(error);
+    const { card } = host(callWS);
+    card.setConfig(local()); document.body.append(card);
+    await vi.waitFor(() => expect(card.shadowRoot?.querySelector('[role="alert"]')?.textContent).toContain("Not authorized"));
+    callWS.mockResolvedValue({ views: [{ path: "house", cards: [source()] }] });
+    (card.shadowRoot!.querySelector("ha-button") as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(configOf(card)).toBeDefined());
+  });
+  it("refreshes saved sources and unsubscribes when disconnected", async () => {
+    const { card, hass, callWS } = host();
+    let saved!: (event: { data?: { url_path?: string | null } }) => void;
+    const unsubscribe = vi.fn();
+    hass.connection = { subscribeEvents: vi.fn((cb) => { saved = cb; return Promise.resolve(unsubscribe); }) } as unknown as HomeAssistant["connection"];
+    card.setConfig(local()); document.body.append(card);
+    await vi.waitFor(() => expect(configOf(card)).toBeDefined());
+    const changed = source(); changed.items![0].x = 60;
+    callWS.mockResolvedValue({ views: [{ path: "house", cards: [changed] }] });
+    saved({ data: { url_path: "unrelated" } });
+    await card.updateComplete;
+    expect(callWS).toHaveBeenCalledTimes(1);
+    saved({ data: { url_path: "lovelace-home" } });
+    await vi.waitFor(() => expect(configOf(card)?.items?.[0].x).toBe(60));
+    card.remove(); expect(unsubscribe).toHaveBeenCalled();
+  });
+});
+
+it('registers a second card while leaving the original editor available', async () => {
+ const registrations=(window as any).customCards;
+ expect(registrations.find((c:any)=>c.type==='easy-floorplan-area-card').preview).toBe(false);
+ expect(registrations.some((c:any)=>c.type==='easy-floorplan-card')).toBe(true);
+ const original=customElements.get('easy-floorplan-card') as any;
+ expect((await original.getConfigElement()).tagName).toBe('EASY-FLOORPLAN-CARD-EDITOR');
+ const area=customElements.get('easy-floorplan-area-card') as any;
+ expect(area.getConfigElement).toBeUndefined();
+});
+
+it('cleans up a pending subscription on detach and reloads when reconnected', async () => {
+ const {card,hass,callWS}=host();
+ let resolve!: (fn:()=>void)=>void;
+ const unsubscribe=vi.fn();
+ hass.connection={subscribeEvents:vi.fn().mockImplementationOnce(()=>new Promise(r=>{resolve=r;})).mockResolvedValue(vi.fn())} as any;
+ card.setConfig(local()); document.body.append(card);
+ await vi.waitFor(()=>expect(configOf(card)).toBeDefined());
+ card.remove(); resolve(unsubscribe);
+ await vi.waitFor(()=>expect(unsubscribe).toHaveBeenCalledOnce());
+ const changed=source(); changed.items![0].x=77;
+ callWS.mockResolvedValue({views:[{path:'house',cards:[changed]}]});
+ document.body.append(card);
+ await vi.waitFor(()=>expect(configOf(card)?.items?.[0].x).toBe(77));
+});
+
+it.each(["", "   "])("keeps the setup prompt for a blank source view: %s", async view => {
+ const {card,callWS}=host();
+ card.setConfig({...local(),source:{view}}); document.body.append(card);
+ await card.updateComplete;
+ expect(callWS).not.toHaveBeenCalled();
+ expect(card.shadowRoot!.querySelector('[role="status"]')).not.toBeNull();
+ expect(card.shadowRoot!.querySelector('[role="alert"]')).toBeNull();
+ card.setConfig(local());
+ await vi.waitFor(()=>expect(configOf(card)).toBeDefined());
+});
+it.each([0, 1, null, false, {}])("shows a validation error for a non-string source view: %j", async view => {
+ const {card,callWS}=host();
+ card.setConfig({...local(),source:{view:view as unknown as string}}); document.body.append(card);
+ await vi.waitFor(()=>expect(card.shadowRoot?.querySelector('[role="alert"]')?.textContent).toContain("source.view must name a dashboard view path"));
+ expect(callWS).not.toHaveBeenCalled();
+ card.setConfig(local());
+ await vi.waitFor(()=>expect(configOf(card)).toBeDefined());
+});
+it("reloads the default dashboard only for default-dashboard saves", async () => {
+ const {card,hass,callWS}=host();
+ let saved!: (event: any)=>void;
+ hass.connection={subscribeEvents:vi.fn(cb=>{saved=cb;return Promise.resolve(vi.fn());})} as any;
+ card.setConfig({...local(),source:{view:"house"}}); document.body.append(card);
+ await vi.waitFor(()=>expect(configOf(card)).toBeDefined());
+ saved({data:{url_path:"other"}});
+ expect(callWS).toHaveBeenCalledTimes(1);
+ saved({data:{url_path:null}});
+ await vi.waitFor(()=>expect(callWS).toHaveBeenCalledTimes(2));
+});
