@@ -21,7 +21,7 @@ https://github.com/user-attachments/assets/ee1d5fb9-e40e-43af-a748-70698e2e455e
 ## Features
 
 - **Visual editor** — draw walls, doors, windows and furniture, or [trace an existing plan](docs/editor.md#tracing-over-an-existing-plan).
-- **Live devices** — control lights and switches, and watch doors, windows and covers move, with [badges](docs/elements.md#devices) for readings.
+- **Live devices** — control lights and switches, and watch doors, windows and covers move, with [badges](docs/elements.md#devices) for readings and [visibility conditions](docs/behavior.md#conditional-device-visibility).
 - **Lighting** — light from your lamps, day/night dimming, [sunlight](docs/lighting.md), moonlight and [ambient daylight](docs/ambient-daylight.md).
 - **Rooms and presence** — zoom into [rooms](docs/elements.md#areas), show presence and [track positions](docs/elements.md#live-position-trackers).
 - **Multiple floors** — switch floors or [take the stairs](docs/behavior.md#stairs-that-change-floor), with [summary badges](docs/floor-summaries.md) per floor.
