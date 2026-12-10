@@ -107,6 +107,7 @@ import {
   furnitureColor,
   furnitureAccessibleName,
   furnitureActionForGesture,
+  floorFromUrl,
   furnitureFloorTarget,
   renderTracker,
   renderArea,
@@ -308,6 +309,8 @@ export class FloorplanCard extends LitElement {
   @state() private _activeFloorId?: string;
   /** View-state: which area (if any) the plan is zoomed in to. Never persisted. */
   @state() private _zoomedAreaId?: string;
+  /** Last `?floor=` value followed, so the switcher is not undone by a stale URL. */
+  private _urlFloor?: string | null;
   /**
    * View-state: a free zoom and pan (issue #446, `zoomControls`), overriding
    * the room framing while set. Started from whatever is on screen — the whole
@@ -461,6 +464,9 @@ export class FloorplanCard extends LitElement {
     }
     this._syncMoonClock();
     this._syncTimeClock();
+    window.addEventListener("location-changed", this._followUrlFloor);
+    window.addEventListener("popstate", this._followUrlFloor);
+    this._followUrlFloor();
     // Subscribed unconditionally rather than only when an override is set:
     // the config can change under a live card, and a query that is listened
     // to but never read costs nothing.
@@ -558,6 +564,7 @@ export class FloorplanCard extends LitElement {
         this._activeFloorId = remembered;
       }
     }
+    if (this.isConnected) this._followUrlFloor();
     this._syncScreenMediaSubscriptions();
   }
 
@@ -1228,6 +1235,9 @@ export class FloorplanCard extends LitElement {
     this._resetPlanFit();
     this._fitResize?.disconnect();
     this._fitResize = undefined;
+    window.removeEventListener("location-changed", this._followUrlFloor);
+    window.removeEventListener("popstate", this._followUrlFloor);
+    this._urlFloor = undefined;
     // Not connected any more, so this stops it.
     this._syncMoonClock();
     this._syncTimeClock();
@@ -1936,6 +1946,17 @@ export class FloorplanCard extends LitElement {
     if (wasSameFloor || !this.hass || !this._config?.historyReplay?.enabled) return;
     this._replayController.resetForFloorChange();
   }
+
+  /** Home Assistant navigates without a reload, hence `location-changed`. */
+  private _followUrlFloor = (): void => {
+    if (!this._config) return;
+    const value = new URLSearchParams(window.location.search).get("floor");
+    if (value === this._urlFloor) return;
+    this._urlFloor = value;
+    const floors = getFloors(this._config);
+    const id = floorFromUrl(floors, value);
+    if (id && id !== this._activeFloorId) this._goToFloor(floors, id);
+  };
 
   /** Tapping a room zooms the plan in to it; tapping the same room again zooms back out. */
   private _onAreaClick(a: Area): void {
