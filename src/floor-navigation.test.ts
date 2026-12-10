@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { furnitureFloorTarget } from "./render";
+import { floorFromUrl, furnitureFloorTarget } from "./render";
 import { furnitureForm } from "./editor-forms";
 import type { Furniture } from "./types";
 
@@ -100,5 +100,29 @@ describe("floor destination selector", () => {
       goToFloor: undefined, hold_action: { action: "more-info" },
     });
     expect(spec.toPatch({ goToFloor: "main" })).toEqual({ goToFloor: "main" });
+  });
+});
+
+describe("floor from the page URL", () => {
+  const linked = [
+    { id: "floor_a1", haFloor: "basement" },
+    { id: "floor_b2", haFloor: "ground_floor" },
+    { id: "loft" },
+  ];
+
+  it("matches a floor id or its Home Assistant floor", () => {
+    expect(floorFromUrl(linked, "loft")).toBe("loft");
+    expect(floorFromUrl(linked, "floor_b2")).toBe("floor_b2");
+    expect(floorFromUrl(linked, "basement")).toBe("floor_a1");
+  });
+
+  it("prefers an id over a Home Assistant floor of the same name", () => {
+    expect(floorFromUrl([{ id: "x", haFloor: "loft" }, { id: "loft" }], "loft")).toBe("loft");
+  });
+
+  it("ignores a value this plan has no floor for", () => {
+    expect(floorFromUrl(linked, "garage")).toBeUndefined();
+    expect(floorFromUrl(linked, "")).toBeUndefined();
+    expect(floorFromUrl(linked, null)).toBeUndefined();
   });
 });

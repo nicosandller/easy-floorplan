@@ -3002,6 +3002,18 @@ export function furnitureFloorTarget(
 }
 
 /**
+ * The floor a `?floor=` URL value names: by id, else by `haFloor`, which reads
+ * better in a link than a generated id.
+ */
+export function floorFromUrl(
+  floors: readonly { id: string; haFloor?: string }[],
+  value: string | null | undefined,
+): string | undefined {
+  if (!value) return undefined;
+  return (floors.find((f) => f.id === value) ?? floors.find((f) => f.haFloor === value))?.id;
+}
+
+/**
  * Which offline treatment a plan uses (issue #162), resolving anything
  * unrecognised to the default — the value becomes a class name, exactly as
  * {@link pressEffectOf}'s does, so an unchecked string would silently mean
