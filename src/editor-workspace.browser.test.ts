@@ -119,10 +119,19 @@ describe("responsive editor workspace", () => {
     selection.focus();
     selection.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, composed: true }));
     await settle(t.editor);
+    const layers = t.el("#layers-tab");
+    expect(layers.getAttribute("aria-selected")).toBe("true");
+    expect(t.root.activeElement).toBe(layers);
+    expect(t.el("#selection-panel").hidden).toBe(true);
+    expect(t.el("#layers-panel").hidden).toBe(false);
+
+    layers.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, composed: true }));
+    await settle(t.editor);
     expect(t.el("#project-tab").getAttribute("aria-selected")).toBe("true");
     expect(t.root.activeElement).toBe(t.el("#project-tab"));
     expect(t.root.querySelector("#field-title")).not.toBeNull();
     expect(t.el("#selection-panel").hidden).toBe(true);
+    expect(t.el("#layers-panel").hidden).toBe(true);
     t.el("#project-tab").dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true, composed: true }));
     await settle(t.editor);
     expect(t.root.activeElement).toBe(selection);
