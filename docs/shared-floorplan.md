@@ -7,7 +7,13 @@ that configuration between dashboards. The original card and editor are unchange
 
 ## Configure a receiving card
 
-Add a Manual card, or choose **Easy Floorplan Area** and edit its YAML:
+Choose **Easy Floorplan Area** in Add Card. Its visual editor provides dropdowns for
+**Source dashboard**, **Source view**, **Source card**, and **Source floor**.
+Choose **All floors** to share the complete plan. Changing a parent selection clears
+its dependent selections. The default dashboard is always available; saved choices
+remain visible if they cannot currently be listed.
+
+You can also configure the same source in YAML:
 
 ```yaml
 type: custom:easy-floorplan-area-card
@@ -25,6 +31,7 @@ in the existing Easy Floorplan JavaScript resource; do not install a second copy
 | --- | --- |
 | `dashboard` | Dashboard URL path; omit for the default dashboard. |
 | `view` | Required view path. For a view without a path, use its zero-based index as a string, such as `"0"`. |
+| `floor_id` | Optional floor ID from the source plan; omit to show all floors. |
 | `card_index` | Zero-based index among original Easy Floorplan cards in the view. Required when more than one exists. |
 
 Cards inside stacks, conditional cards and sections are found as well. The signed-in
@@ -49,10 +56,32 @@ to the renderer without rereading the dashboard on every state change. This shar
 configuration, not a live editor session: save source edits before expecting them
 in other cards. Viewing the receiving card never saves changes to the source.
 
-## Scope of this first implementation
+## Visual editor and local devices
 
-This version shares whole plans using YAML configuration. Source selection in a
-visual editor, additional local entities, and floor/room-only filtering are planned
-as separate follow-ups to issue #464. Local drawing arrays and unsupported source
-filters are rejected explicitly. Reference an original Easy Floorplan card, not
-another Area card; chained references are not supported.
+The canvas uses the existing floorplan editor. Inherited geometry and device items
+are locked. Edit them in the original source card. The receiving editor saves only
+changed display settings and local device items, without copying the shared drawing.
+Removing an override in YAML restores inheritance.
+
+Add devices using the canvas editor. On a single selected floor they are stored in
+`items`; for multiple floors they are stored under `floors: [{id, items}]`. IDs must
+be unique within each floor, including inherited items. Local devices can be moved,
+configured and deleted without changing the source.
+
+```yaml
+source:
+  dashboard: lovelace-home
+  view: house
+  floor_id: ground
+items:
+  - id: local_power
+    entity: sensor.kettle_power
+    kind: sensor
+    x: 120
+    "y": 80
+```
+
+This step supports whole plans or a selected floor. Room filtering and automatic
+room framing remain a separate follow-up to #464. Local walls, furniture, symbols
+and other drawing geometry are rejected. Reference an original Easy Floorplan card,
+not another Area card; chained references are not supported.

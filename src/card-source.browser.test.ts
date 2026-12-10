@@ -30,7 +30,7 @@ describe("source card", () => {
     await vi.waitFor(() => expect(configOf(card)).toBeDefined());
     await card.updateComplete;
     await (card as any)._card.updateComplete;
-    expect(configOf(card)!.items!.map((i) => i.id)).toEqual(["inside", "outside"]);
+    expect(configOf(card)!.floors![0].items.map((i) => i.id)).toEqual(["inside", "outside"]);
     expect((card as any)._card.shadowRoot!.querySelectorAll(".fp-item")).toHaveLength(2);
     expect(!!(card as any)._card.shadowRoot!.querySelector(".fp-iso")).toBe(view === "3d");
     card.hass = { ...card.hass!, states: {} };
@@ -48,7 +48,7 @@ describe("source card", () => {
     resolve({ views: [{ path: "house", cards: [source()] }] });
     await new Promise((r) => setTimeout(r, 20));
     expect(configOf(card)?.view).toBe("3d");
-    expect(configOf(card)?.items).toHaveLength(2);
+    expect(configOf(card)?.floors?.[0].items).toHaveLength(2);
   });
   it.each([new Error("Not authorized to read dashboard"), { code: "unauthorized", message: "Not authorized to read dashboard" }])("shows source failures and can retry: %s", async (error) => {
     const callWS = vi.fn().mockRejectedValue(error);
@@ -72,7 +72,7 @@ describe("source card", () => {
     await card.updateComplete;
     expect(callWS).toHaveBeenCalledTimes(1);
     saved({ data: { url_path: "lovelace-home" } });
-    await vi.waitFor(() => expect(configOf(card)?.items?.[0].x).toBe(60));
+    await vi.waitFor(() => expect(configOf(card)?.floors?.[0].items?.[0].x).toBe(60));
     card.remove(); expect(unsubscribe).toHaveBeenCalled();
   });
 });
@@ -84,7 +84,7 @@ it('registers a second card while leaving the original editor available', async 
  const original=customElements.get('easy-floorplan-card') as any;
  expect((await original.getConfigElement()).tagName).toBe('EASY-FLOORPLAN-CARD-EDITOR');
  const area=customElements.get('easy-floorplan-area-card') as any;
- expect(area.getConfigElement).toBeUndefined();
+ expect((await area.getConfigElement()).tagName).toBe("EASY-FLOORPLAN-AREA-CARD-EDITOR");
 });
 
 it('cleans up a pending subscription on detach and reloads when reconnected', async () => {
@@ -99,7 +99,7 @@ it('cleans up a pending subscription on detach and reloads when reconnected', as
  const changed=source(); changed.items![0].x=77;
  callWS.mockResolvedValue({views:[{path:'house',cards:[changed]}]});
  document.body.append(card);
- await vi.waitFor(()=>expect(configOf(card)?.items?.[0].x).toBe(77));
+ await vi.waitFor(()=>expect(configOf(card)?.floors?.[0].items?.[0].x).toBe(77));
 });
 
 it.each(["", "   "])("keeps the setup prompt for a blank source view: %s", async view => {
@@ -130,4 +130,31 @@ it("reloads the default dashboard only for default-dashboard saves", async () =>
  expect(callWS).toHaveBeenCalledTimes(1);
  saved({data:{url_path:null}});
  await vi.waitFor(()=>expect(callWS).toHaveBeenCalledTimes(2));
+});
+
+
+it("offers dashboard, view, card and floor dropdowns and saves local devices", async () => {
+ const area=customElements.get("easy-floorplan-area-card") as typeof import("./area-card").AreaFloorplanCard;
+ const editor=await area.getConfigElement() as import("./area-editor").AreaFloorplanCardEditor;
+ const callWS=vi.fn(async (request: {type:string;url_path?:string}) => request.type === "lovelace/dashboards/list"
+   ? [{url_path:"home",title:"Home"},{url_path:"other",title:"Other"}]
+   : {views:[{path:"",title:"Drawing",cards:[{...source(),title:"House"}, {...source(),title:"Annex"}]}]});
+ editor.hass={callWS,states:{},entities:{}} as unknown as HomeAssistant;
+ editor.setConfig({type:"custom:easy-floorplan-area-card",source:{dashboard:"home",view:"0",card_index:1}});
+ document.body.append(editor);
+ await vi.waitFor(()=>expect(editor.shadowRoot?.querySelectorAll("select")).toHaveLength(4));
+ await vi.waitFor(()=>expect(editor.shadowRoot?.textContent).toContain("Annex"));
+ await vi.waitFor(()=>expect((editor as any)._view).toBeDefined());
+ const selects=editor.shadowRoot!.querySelectorAll("select");
+ expect(selects[1].querySelector('option[value="0"]')?.textContent).toBe("Drawing");
+ expect(selects[2].querySelector('option[value="1"]')?.textContent).toBe("Annex");
+ const edited=structuredClone((editor as any)._view);
+ edited.floors[0].items.push({id:"local",entity:"sensor.extra",kind:"sensor",x:40,y:40});
+ let saved:any;
+ editor.addEventListener("config-changed",e=>saved=(e as CustomEvent).detail.config);
+ (editor as any)._editor.dispatchEvent(new CustomEvent("config-changed",{detail:{config:edited},bubbles:true,composed:true}));
+ expect(saved.items.map((i:any)=>i.id)).toEqual(["local"]);
+ expect(saved.walls).toBeUndefined();
+ selects[0].value="other"; selects[0].dispatchEvent(new Event("change"));
+ expect(saved.source).toEqual({dashboard:"other",view:""});
 });
