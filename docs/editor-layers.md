@@ -4,7 +4,7 @@ The **Layers**  tab in the editor organizes the elements of the active floor int
 
 The groups and their layers are:
 
-- **Structure:** Walls, Doors, Windows, Passages, Skylight, Roofs and Areas.
+- **Structure:** Walls, Openings (Doors, Windows, Passages, Skylight), Roofs and Areas.
 - **Devices:** a layer for each device kind present, such as Light, Switch, Sensor,
   Binary Sensor, Climate, Cover, Media Player, Fan, Camera, Lock, Humidifier, Vacuum
   or Generic.
@@ -23,18 +23,11 @@ When a group has a mixture of visible and hidden, or locked and unlocked, child 
 its control shows a mixed state. Clicking it applies one consistent state to every
 child layer.
 
-**Layer Lock and Element Lock do different jobs.** Layer Lock prevents selection
-entirely, so you cannot select or manipulate those elements from the canvas. Element
-Lock is the padlock in the **Selection** inspector: it keeps the selected element
-selectable and editable, but prevents it from being moved. Use Layer Lock to keep a
-category out of your way; use Element Lock to pin a particular element while continuing
-to work with its properties.
-
-## Layer vs Element Lock
+## Understanding Layer and Element Locking
 
 Layer Lock and Element Lock serve different purposes.
 
-- **Layer Lock** completely prevents elements in a layer from being selected or manipulated on the canvas.
+- **Layer Lock** completely prevents elements in a layer from being selected or manipulated on the canvas
 - **Element Lock**, available through the padlock in the **Selection** inspector, keeps an element selectable and its properties editable while preventing it from being moved.
 
 Use Layer Lock to temporarily exclude an entire category from canvas interaction, or Element Lock to keep an individual element in place while continuing to edit its properties.
@@ -64,10 +57,10 @@ editor:
       openings:
         visible: false
         locked: true
-      "device:sensor":
+      device:sensor:
         locked: true
         visible: false
-      "device:light":
+      device:light:
         locked: true
         visible: false
       furniture:
