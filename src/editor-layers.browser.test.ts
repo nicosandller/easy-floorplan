@@ -35,7 +35,7 @@ function config(): FloorplanCardConfig {
 
 async function settle(editor: FloorplanCardEditor): Promise<void> {
   await editor.updateComplete;
-  await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
   await editor.updateComplete;
 }
 
