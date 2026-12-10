@@ -336,6 +336,31 @@ function writeWallThickness(v: number | undefined): void {
   }
 }
 
+/**
+ * The toolbar's "lock all" toggle (issue #471), remembered per browser for the
+ * same reason as the wall thickness: a phone kept locked and a desktop left
+ * unlocked are both how *you* edit, not part of the plan — so it never writes
+ * `locked` into the YAML.
+ */
+const LOCK_ALL_KEY = "easy-floorplan:lock-all";
+
+function readLockAll(): boolean {
+  try {
+    return localStorage.getItem(LOCK_ALL_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeLockAll(v: boolean): void {
+  try {
+    if (v) localStorage.setItem(LOCK_ALL_KEY, "1");
+    else localStorage.removeItem(LOCK_ALL_KEY);
+  } catch {
+    /* storage blocked (private window, previews) — the session still keeps it */
+  }
+}
+
 /** How strongly a reference floor shows under the one being drawn. */
 const REF_FLOOR_OPACITY = 0.3;
 
@@ -614,6 +639,13 @@ export class FloorplanCardEditor extends LitElement {
    * tool's bar, or on a wall you edited — so a plan drawn at 6 stays at 6.
    */
   @state() private _defaultWallThickness: number | undefined = readWallThickness();
+  /**
+   * Every element pinned at once (issue #471): selects and edits as a locked
+   * element does, but nothing drags, resizes or nudges. Per-element `locked`
+   * is left alone, so turning it off restores exactly what was there — and
+   * click priority between locked and unlocked elements is unchanged.
+   */
+  @state() private _lockAll = readLockAll();
   /**
    * The same, for skylights, and separately — a roof light is not the size of
    * a door. Two numbers because it has two sides, and both are set before
@@ -1857,7 +1889,7 @@ export class FloorplanCardEditor extends LitElement {
   }
 
   private _nudge(dx: number, dy: number): void {
-    if (!this._selection.length) return;
+    if (!this._selection.length || this._lockAll) return;
     const f = this._floor();
     // Every selected element is pinned, so there is nothing to move. Return
     // before committing: `_commitFloor` pushes a history entry unconditionally
@@ -2285,7 +2317,7 @@ export class FloorplanCardEditor extends LitElement {
     // captured pointer and no `_gesturePointer`, so pointermove has nothing
     // to apply — and `ev.stopPropagation()` at the top already kept the
     // canvas marquee out of it.
-    if (isLocked(this._floor(), pick)) return;
+    if (this._lockAll || isLocked(this._floor(), pick)) return;
     this._drag = {
       primary: pick,
       start: this._toVirtual(ev, false),
@@ -2321,7 +2353,7 @@ export class FloorplanCardEditor extends LitElement {
     info: { area: Area; side: RectAreaSide; edgeIndex: number; segmentIndex: number },
     mode: "segment" | "start" | "end"
   ): void {
-    if (this._tool !== "select" || info.area.locked) return;
+    if (this._tool !== "select" || info.area.locked || this._lockAll) return;
     ev.stopPropagation();
     ev.preventDefault();
     if (this._gesturePointer !== null) return;
@@ -2801,6 +2833,8 @@ export class FloorplanCardEditor extends LitElement {
     this._canvasWrap?.focus({ preventScroll: true });
     const pick = this._resolvePick(ev, sel);
     this._selectForPointer(ev, pick);
+    // Selects, never drags, while everything is locked (issue #471).
+    if (this._lockAll) return;
     this._drag = {
       primary: pick,
       start: this._toVirtual(ev, false),
@@ -5116,7 +5150,7 @@ export class FloorplanCardEditor extends LitElement {
       ? "Moves the end onto the other wall."
       : f.kind === "duplicate" ? "Deletes the copy and keeps the other wall." : "Shortens one wall so the two just meet.";
     const wall = this._floor().walls[f.wallIndex];
-    const locked = !!wall?.locked;
+    const locked = !!wall?.locked || this._lockAll;
     const step = (by: number) => () => { this._wallCheckIndex = (current + by + n) % n; };
     return html`<div class="wall-check-bar" role="status">
       <ha-icon icon="mdi:wall" aria-hidden="true"></ha-icon>
@@ -5131,7 +5165,9 @@ export class FloorplanCardEditor extends LitElement {
           </span>`
         : nothing}
       <button class="wall-check-apply" ?disabled=${locked}
-        title=${locked ? "The wall is locked. Unlock it to fix this." : detail}
+        title=${wall?.locked
+          ? "The wall is locked. Unlock it to fix this."
+          : locked ? "Everything is locked. Unlock all to fix this." : detail}
         @click=${() => this._applyWallFinding(f)}>${action}</button>
     </div>`;
   }
@@ -5528,6 +5564,18 @@ export class FloorplanCardEditor extends LitElement {
             </button>
             <button aria-label="Redo" title="Redo (Ctrl/Cmd+Shift+Z)" ?disabled=${!this._future.length} @click=${this._redo}>
               <ha-icon icon="mdi:redo"></ha-icon>
+            </button>
+            <button class=${this._lockAll ? "active lock-all" : "lock-all"}
+              aria-pressed=${this._lockAll}
+              aria-label=${this._lockAll ? "Unlock all" : "Lock all"}
+              title=${this._lockAll
+                ? "Everything is locked: select and edit, but nothing moves. Click to unlock."
+                : "Lock all — select and edit without moving anything by accident"}
+              @click=${() => {
+                this._lockAll = !this._lockAll;
+                writeLockAll(this._lockAll);
+              }}>
+              <ha-icon icon=${this._lockAll ? "mdi:lock" : "mdi:lock-open-variant-outline"}></ha-icon>
             </button>
           </div>
 
@@ -6820,7 +6868,7 @@ export class FloorplanCardEditor extends LitElement {
    * its cone, on the guide, that turns the cone to follow the pointer.
    */
   private _renderSpotAim(it: FloorItem): TemplateResult | typeof nothing {
-    if (!it.glow || !this._isSel("item", it.id) || it.locked) return nothing;
+    if (!it.glow || !this._isSel("item", it.id) || it.locked || this._lockAll) return nothing;
     const cone = spotCone(it);
     if (!cone) return nothing;
     const a = (cone.bearing * Math.PI) / 180;
@@ -6851,7 +6899,7 @@ export class FloorplanCardEditor extends LitElement {
     if (!run) return nothing;
     const lit = editorGlowPaint(it, it.entity ? this.hass?.states[it.entity] : undefined);
     // Pinned devices show no handles, as pinned walls do (issue #191).
-    const handles = this._isSel("item", it.id) && !it.locked;
+    const handles = this._isSel("item", it.id) && !it.locked && !this._lockAll;
     return svg`
       ${renderStripLine(run, lit?.color)}
       ${
@@ -6882,10 +6930,10 @@ export class FloorplanCardEditor extends LitElement {
     // handles (issue #191): they would be drawn as grab targets that refuse
     // to grab, and their absence is the clearest signal on the canvas that
     // the wall is pinned.
-    const handles = segmentHandlesVisible && !w.locked;
+    const handles = segmentHandlesVisible && !w.locked && !this._lockAll;
     const sideWallSide = sideWallInfo?.side;
     const sideWallIndex = sideWallInfo?.edgeIndex ?? -1;
-    const sideWallToggle = !!sideWallInfo && !sideWallInfo.area.locked;
+    const sideWallToggle = !!sideWallInfo && !sideWallInfo.area.locked && !this._lockAll;
     const sideState = sideWallInfo
       ? rectAreaSideWallSegments(sideWallInfo.area.sideWalls?.[sideWallInfo.side])[sideWallInfo.segmentIndex]?.state
       : undefined;
@@ -7244,7 +7292,7 @@ export class FloorplanCardEditor extends LitElement {
   }
 
   private _mergeRectAreaSide(a: Area, edgeIndex: number): void {
-    if (a.locked) return;
+    if (a.locked || this._lockAll) return;
     const nextAreas = mergeRectAreaSide(a, edgeIndex, this._floor().areas ?? []);
     if (nextAreas) this._commitFloor({ areas: nextAreas });
   }
@@ -7422,7 +7470,7 @@ export class FloorplanCardEditor extends LitElement {
           // Outline yes, vertex and edge handles no, for a pinned room — same
           // reasoning as the wall's endpoints (issue #191): still visibly
           // selected, with nothing on it that pretends to be draggable.
-          selected && !a.locked
+          selected && !a.locked && !this._lockAll
             ? [
                 ...a.points.map(
                   (p, i) => svg`
@@ -7527,7 +7575,7 @@ export class FloorplanCardEditor extends LitElement {
                  @pointerdown=${(e: PointerEvent) => this._startDrag(e, { kind: "roof", id: r.id })} />
         ${selected ? svg`<polygon points=${pts} class="area-outline" />` : nothing}
         ${
-          selected && !r.locked
+          selected && !r.locked && !this._lockAll
             ? r.points.map(
                 (p, i) => svg`
                   <circle cx=${p.x} cy=${p.y} r="7" class="handle"
@@ -7874,6 +7922,8 @@ export class FloorplanCardEditor extends LitElement {
     // Kept off the canvas: without this the pointerdown reaches the stage and
     // starts a marquee behind the thing being dragged.
     ev.stopPropagation();
+    // Not an element, but on a phone the same accidental drag (issue #471).
+    if (this._lockAll) return;
     // preventDefault suppresses native focusing, so move focus explicitly, the
     // way `_onOverlayDown` does. It is not cosmetic here: the handle is not
     // focusable, so focus would otherwise stay in whatever was focused before —
