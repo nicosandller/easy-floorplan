@@ -5856,6 +5856,38 @@ describe("lock all (issue #471)", () => {
     await drag(t);
     expect(t.emitted).toHaveLength(0);
   });
+
+  it("blocks arrow-key nudge", async () => {
+    localStorage.setItem(LOCK_ALL_KEY, "1");
+    const t = await mountEditor();
+    (t.ed as any)._selection = [{ kind: "item", id: "lamp" }];
+    await t.ed.updateComplete;
+
+    t.ed.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, composed: true, cancelable: true })
+    );
+    await t.ed.updateComplete;
+    expect(t.emitted).toHaveLength(0);
+    expect(itemPosition((t.ed as any)._config)).toEqual(ITEM_START);
+  });
+
+  it("hides the handles of a selected room", async () => {
+    const points = [
+      { x: 100, y: 100 },
+      { x: 200, y: 100 },
+      { x: 200, y: 200 },
+      { x: 100, y: 200 },
+    ];
+    localStorage.removeItem(LOCK_ALL_KEY);
+    const unlocked = await mountAreaEditor(points);
+    expect(unlocked.shadowRoot!.querySelectorAll("circle.handle").length).toBeGreaterThan(0);
+    document.body.innerHTML = "";
+
+    localStorage.setItem(LOCK_ALL_KEY, "1");
+    const locked = await mountAreaEditor(points);
+    expect(locked.shadowRoot!.querySelectorAll("circle.handle").length).toBe(0);
+    expect(locked.shadowRoot!.querySelectorAll(".area-edge-hit").length).toBe(0);
+  });
 });
 
 describe("LED strip ends (issue #298)", () => {
