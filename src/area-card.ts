@@ -19,6 +19,10 @@ export class AreaFloorplanCard extends LitElement {
   private _connection?: HomeAssistant["connection"];
   private _card = new FloorplanCard();
   static styles = css`:host { display:block; height:100%; } easy-floorplan-card { display:block; height:100%; } ha-card { padding:16px; }`;
+  static async getConfigElement() {
+    await import("./area-editor");
+    return document.createElement("easy-floorplan-area-card-editor");
+  }
   static getStubConfig() { return { type: "custom:easy-floorplan-area-card", source: { view: "" } }; }
   getCardSize() { return this._card.getCardSize(); }
   getGridOptions() { return this._card.getGridOptions(); }

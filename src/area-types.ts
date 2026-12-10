@@ -7,6 +7,8 @@ export interface FloorplanSource {
   view: string;
   /** Zero-based index among original floorplan cards in the view. */
   card_index?: number;
+  /** Optional source floor; omit to share all floors. */
+  floor_id?: string;
 }
 
 export interface AreaFloorplanCardConfig extends Partial<FloorplanCardConfig> {
