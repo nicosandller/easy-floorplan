@@ -1035,6 +1035,8 @@ view: 3d
 navigation3d: true
 ```
 
+- **Two fingers** pinch to zoom, about the point between them, and move the picture at
+  the same time. One finger drags.
 - **The mouse wheel** zooms about the cursor, with no key to hold.
 - **Either mouse button** drags the picture; the right button opens no menu here.
 - **+ / −** appear too, and **Escape** returns to the whole plan.
@@ -1046,10 +1048,16 @@ from the first zoom step, not before.
 
 Two limits, both deliberate:
 
-- **Touch is left alone.** The dashboard keeps its scrolling, a swipe on the plan scrolls
-  the page, and a two-finger pinch is still the browser's own page zoom.
+- **The plan claims the sideways part of a touch gesture.** It asks the browser for
+  `touch-action: pan-y`: a swipe up or down on the plan still scrolls the dashboard, a
+  swipe across it moves the picture, and two fingers pinch. A browser decides what a
+  gesture means when the finger lands, so a diagonal swipe belongs to the page — and
+  that is why this is an option and not a default.
 - **It does nothing in the 2D view**, which reads at 1× and keeps the dashboard's own
   scrolling.
+
+On the phone apps, keep *Pinch to zoom* in the app's own settings **off** (the default):
+when it is on, the app zooms the whole page and the card may never see the gesture.
 
 ## Styling hooks (card-mod)
 

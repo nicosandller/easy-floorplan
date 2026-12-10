@@ -1,14 +1,18 @@
 /**
- * 3D navigation (`navigation3d`), in the real card: the wheel and the two mouse
- * buttons.
+ * 3D navigation (`navigation3d`), in the real card: the wheel, the two mouse
+ * buttons and two fingers.
  *
  * The arithmetic is unit-tested in plan-gestures.test.ts. What needs a browser
- * is the wiring: whether the wheel reaches the plan and is consumed, whether a
- * right press becomes a drag with no menu, and whether the clamp keeps the
- * picture inside the frame however hard it is dragged.
+ * is the wiring: which events reach the plan, whether the wheel is consumed,
+ * whether a second finger starts a pinch, whether the clamp keeps the picture
+ * inside the frame however hard it is dragged, and whether a page scroll is
+ * still the page's.
  *
- * Headless Chromium has no touchscreen to drive, so nothing here claims to
- * prove how a phone behaves — see pintch/platforms.md.
+ * Touches are dispatched from the page, as the pan/zoom suite already does:
+ * headless Chromium has no touchscreen to drive. A real phone is still needed
+ * for two things — whether `touch-action: pan-y` leaves the scroll alone, and
+ * whether WebKit's pointer cancellation arrives when it should. See
+ * pintch/platforms.md.
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "@vitest/browser/context";
@@ -65,6 +69,12 @@ async function mount(extra: Partial<FloorplanCardConfig> = {}) {
       const m = root.querySelector<HTMLElement>(".plan-zoom")!.style.transform
         .match(/translate\(([-\d.e]+)%, ([-\d.e]+)%\) scale\(([\d.e]+)\)/);
       return { tx: Number(m?.[1] ?? 0), ty: Number(m?.[2] ?? 0), scale: Number(m?.[3] ?? 1) };
+    },
+    pointer(type: string, id: number, x: number, y: number, extra: Record<string, unknown> = {}) {
+      plan().dispatchEvent(new PointerEvent(type, {
+        pointerId: id, pointerType: "touch", isPrimary: id === 1, clientX: x, clientY: y,
+        bubbles: true, composed: true, cancelable: true, ...extra,
+      }));
     },
     wheel(deltaY: number, ctrlKey = false) {
       const r = plan().getBoundingClientRect();
@@ -217,6 +227,83 @@ describe("the buttons", () => {
     const out = t.root.querySelector<HTMLButtonElement>('button[aria-label="Zoom out"]')!;
     expect(out).not.toBeNull();
     await userEvent.click(out);
+    await t.card.updateComplete;
+    expect(t.transform()).toEqual({ tx: 0, ty: 0, scale: 1 });
+  });
+});
+
+describe("the touch claim", () => {
+  it("is the sideways part of the gesture only, so the page keeps its scroll", async () => {
+    const off = await mount({ navigation3d: undefined });
+    expect(getComputedStyle(off.plan()).touchAction).toBe("auto");
+    document.body.innerHTML = "";
+    const on = await mount();
+    // Not "none": a swipe up or down on the plan must still scroll the
+    // dashboard. Claimed for as long as the view is up, because a browser
+    // decides what a gesture means when the finger lands.
+    expect(getComputedStyle(on.plan()).touchAction).toBe("pan-y");
+  });
+
+  it("is not made in the 2D view", async () => {
+    const t = await mount({ view: "2d" });
+    expect(getComputedStyle(t.plan()).touchAction).toBe("auto");
+  });
+});
+
+describe("two fingers", () => {
+  it("zoom, and the picture stays where the pinch put it", async () => {
+    const t = await mount();
+    const r = t.plan().getBoundingClientRect();
+    const cy = r.top + r.height / 2;
+    t.pointer("pointerdown", 1, r.left + 150, cy);
+    t.pointer("pointerdown", 2, r.left + 250, cy, { isPrimary: false });
+    await frame();
+    t.pointer("pointermove", 2, r.left + 350, cy, { isPrimary: false });
+    await frame();
+    t.pointer("pointerup", 2, r.left + 350, cy, { isPrimary: false });
+    t.pointer("pointerup", 1, r.left + 150, cy);
+    await t.card.updateComplete;
+    await frame();
+    expect(t.transform().scale).toBeGreaterThan(1);
+  });
+
+  it("do not press a device", async () => {
+    const t = await mount();
+    const calls: unknown[] = [];
+    t.card.hass = {
+      ...hass,
+      callService: () => {
+        calls.push(1);
+      },
+    } as unknown as FloorplanCard["hass"];
+    await t.card.updateComplete;
+    const lamp = t.root.querySelector<HTMLElement>(".item")!;
+    const lr = lamp.getBoundingClientRect();
+    t.pointer("pointerdown", 1, lr.left + 5, lr.top + 5);
+    t.pointer("pointerdown", 2, lr.left + 120, lr.top + 40, { isPrimary: false });
+    await frame();
+    t.pointer("pointermove", 2, lr.left + 200, lr.top + 40, { isPrimary: false });
+    await frame();
+    t.pointer("pointerup", 2, lr.left + 200, lr.top + 40, { isPrimary: false });
+    t.pointer("pointerup", 1, lr.left + 5, lr.top + 5);
+    await t.card.updateComplete;
+    await new Promise((res) => setTimeout(res, 300)); // past the double-tap window
+    expect(calls).toEqual([]);
+  });
+
+  it("cannot move a whole plan: the frame is already full", async () => {
+    const t = await mount();
+    const r = t.plan().getBoundingClientRect();
+    const cy = r.top + r.height / 2;
+    t.pointer("pointerdown", 1, r.left + 100, cy);
+    t.pointer("pointerdown", 2, r.left + 200, cy, { isPrimary: false });
+    await frame();
+    // Both fingers travel, neither spreads: a move, which the clamp refuses.
+    t.pointer("pointermove", 1, r.left + 160, cy);
+    t.pointer("pointermove", 2, r.left + 260, cy, { isPrimary: false });
+    await frame();
+    t.pointer("pointerup", 2, r.left + 260, cy, { isPrimary: false });
+    t.pointer("pointerup", 1, r.left + 160, cy);
     await t.card.updateComplete;
     expect(t.transform()).toEqual({ tx: 0, ty: 0, scale: 1 });
   });

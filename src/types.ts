@@ -2434,11 +2434,16 @@ export interface FloorplanCardConfig extends LovelaceCardConfig {
   zoomControls?: boolean;
   /**
    * Navigation in the 3D view (3D navigation). `true` adds the same +/−
-   * buttons as `zoomControls`, lets the plain mouse wheel zoom about the cursor
-   * with no key to hold, and lets a drag with either mouse button move the
-   * picture — the right one opens no menu there. Off by default, and it does
-   * nothing in the 2D view: a plan that reads at 1x keeps the dashboard's scroll
-   * and its one-finger swipe.
+   * buttons as `zoomControls`, lets two fingers pinch, lets the plain mouse
+   * wheel zoom about the cursor with no key to hold, and lets a drag with either
+   * mouse button move the picture — the right one opens no menu there. Off by
+   * default, and it does nothing in the 2D view: a plan that reads at 1x keeps
+   * the dashboard's scroll and its one-finger swipe.
+   *
+   * It claims `touch-action: pan-y`, not `none`: a browser decides what a touch
+   * gesture means when the finger lands, so the plan has to claim something up
+   * front — but only the sideways part. A swipe up or down on the plan still
+   * scrolls the dashboard, and two fingers still reach the card.
    *
    * The move is clamped exactly like the zoomed plan's, so the picture never
    * comes out of the frame and leaves a band of empty card. At 1x that limit is
