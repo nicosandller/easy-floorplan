@@ -3774,7 +3774,7 @@ export class FloorplanCardEditor extends LitElement {
     ],
     ["Rotation", ["rotation", "rotationPortrait", "rotationLandscape"]],
     ["Size", ["overlayScale", "overlayMinWidth", "compactHeader"]],
-    ["Rooms", ["zoomedOverlayAuto", "zoomedOverlayScale", "roomFocusControls", "roomFocusInterval", "zoomControls"]],
+    ["Rooms", ["zoomedOverlayAuto", "zoomedOverlayScale", "roomFocusControls", "roomFocusInterval", "zoomControls", "navigation3d"]],
   ] as const;
 
   private static readonly TRACKER_GROUPS = [

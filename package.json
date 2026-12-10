@@ -1,6 +1,6 @@
 {
   "name": "home-plan-card",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "description": "Interactive floorplan card for Home Assistant with a visual editor for walls, doors, windows, furniture, text and device/light controls",
   "type": "module",
   "scripts": {

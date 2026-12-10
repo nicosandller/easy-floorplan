@@ -2433,6 +2433,20 @@ export interface FloorplanCardConfig extends LovelaceCardConfig {
    */
   zoomControls?: boolean;
   /**
+   * Navigation in the 3D view (3D navigation). `true` adds the same +/−
+   * buttons as `zoomControls`, lets the plain mouse wheel zoom about the cursor
+   * with no key to hold, and lets a drag with either mouse button move the
+   * picture — the right one opens no menu there. Off by default, and it does
+   * nothing in the 2D view: a plan that reads at 1x keeps the dashboard's scroll
+   * and its one-finger swipe.
+   *
+   * The move is clamped exactly like the zoomed plan's, so the picture never
+   * comes out of the frame and leaves a band of empty card. At 1x that limit is
+   * zero, because the whole plan already fills the frame; there is room to drag
+   * as soon as the view is zoomed.
+   */
+  navigation3d?: boolean;
+  /**
    * Under `overlayScale: plan`, size the overlay as though the displayed plan
    * were at least this wide (px). All overlay measures stop shrinking together.
    * Unset or zero keeps normal scaling; ignored in fixed-pixel mode.

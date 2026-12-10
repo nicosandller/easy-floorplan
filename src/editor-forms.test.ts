@@ -1638,6 +1638,7 @@ describe("wallForm / projectForm / floorImageForm", () => {
       "roomFocusControls",
       "roomFocusInterval",
       "zoomControls",
+      "navigation3d",
       "offlineStyle",
     ]);
     expect(form.data.rotation).toBe("0");
@@ -2594,7 +2595,7 @@ describe("every field lands in exactly one panel group", () => {
     ];
     const ROTATION = ["rotation", "rotationPortrait", "rotationLandscape"];
     const SIZE = ["overlayScale", "overlayMinWidth", "compactHeader"];
-    const ROOMS = ["zoomedOverlayAuto", "zoomedOverlayScale", "roomFocusControls", "roomFocusInterval", "zoomControls"];
+    const ROOMS = ["zoomedOverlayAuto", "zoomedOverlayScale", "roomFocusControls", "roomFocusInterval", "zoomControls", "navigation3d"];
     const DEVICES = ["offlineStyle"];
     // Canvas units, so the conditional overlayMinWidth field is produced too,
     // and 3D with detailed furniture cut separately, so the wall fields and
@@ -3276,5 +3277,26 @@ describe("zoom controls in the display form (issue #446)", () => {
     expect(
       projectDisplayForm({ ...base, zoomControls: true }).toPatch({ zoomControls: false })
     ).toEqual({ zoomControls: undefined });
+  });
+});
+
+describe("3D navigation in the display form (navigation3d)", () => {
+  const base = { type: "t", width: 1000, height: 600 } as FloorplanCardConfig;
+
+  it("is off unless the config says so, and off stays out of the YAML", () => {
+    expect(projectDisplayForm(base).data.navigation3d).toBe(false);
+    expect(projectDisplayForm({ ...base, navigation3d: true }).data.navigation3d).toBe(true);
+    expect(projectDisplayForm(base).toPatch({ navigation3d: true })).toEqual({ navigation3d: true });
+    expect(
+      projectDisplayForm({ ...base, navigation3d: true }).toPatch({ navigation3d: false })
+    ).toEqual({ navigation3d: undefined });
+  });
+
+  it("survives the same save as the zoom controls, without depending on them", () => {
+    const form = projectDisplayForm(base);
+    expect(form.toPatch({ navigation3d: true, zoomControls: false })).toEqual({
+      navigation3d: true,
+      zoomControls: undefined,
+    });
   });
 });

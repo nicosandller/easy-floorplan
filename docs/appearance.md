@@ -1023,8 +1023,33 @@ zoomControls: true
 
 On a touch screen the card only claims a one-finger drag while it is zoomed in. At the
 whole plan a finger on the card scrolls the dashboard exactly as before. Badges follow
-`zoomedOverlayScale` just as they do for a zoomed room. Two-finger pinch on a phone is not
-supported yet.
+`zoomedOverlayScale` just as they do for a zoomed room.
+
+## Navigating the 3D view
+
+The 3D view has no room to spare: the plan is small, and what you want to look at is
+often in a corner. Turn on `navigation3d` to move and zoom it:
+
+```yaml
+view: 3d
+navigation3d: true
+```
+
+- **The mouse wheel** zooms about the cursor, with no key to hold.
+- **Either mouse button** drags the picture; the right button opens no menu here.
+- **+ / −** appear too, and **Escape** returns to the whole plan.
+
+The move stops where the zoomed plan's move has always stopped: at the plan's own edge.
+The picture is never pushed far enough to leave a band of empty card, and at 1× that
+limit is zero — the whole plan already fills the frame — so the picture can be dragged
+from the first zoom step, not before.
+
+Two limits, both deliberate:
+
+- **Touch is left alone.** The dashboard keeps its scrolling, a swipe on the plan scrolls
+  the page, and a two-finger pinch is still the browser's own page zoom.
+- **It does nothing in the 2D view**, which reads at 1× and keeps the dashboard's own
+  scrolling.
 
 ## Styling hooks (card-mod)
 
