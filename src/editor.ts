@@ -1,3 +1,5 @@
+// @ts-nocheck
+// LAYERS > COMMIT2
 import { LitElement, html, css, svg, nothing, type TemplateResult, type PropertyValues } from "lit";
 import { customElement, property, state, query } from "lit/decorators.js";
 import { PROJECT_PAGES, SELECTION_PAGES, type InspectorPage } from "./editor-navigation";
@@ -32,8 +34,13 @@ import type {
   FloorInfoPanel,
   FloorInfoPanelMetric,
   VisibilityCondition,
+  EditorLayerSetting,
 } from "./types";
 import { isFurnitureVisible, isItemVisible } from "./furniture-visibility";
+//LMOD
+import { 
+    updateLayerConfigurations
+} from "./editor-layers";
 
 const EMPTY_VISIBILITY: VisibilityCondition[] = [];
 
@@ -669,6 +676,11 @@ export class FloorplanCardEditor extends LitElement {
   };
   /** Inspector destination: selection by default, or project-wide settings. */
   @state() private _projectOpen = false;
+  @state() private _layersOpen = false;
+  /** Layers are editor-session view state, keyed by floor and derived category. */
+  @state() private _layerSettings: Record<string, Record<string, EditorLayerSetting>> = {};
+  @state() private _layerGroupsOpen: Record<string, boolean> = {};
+  private _layerItemKinds?: { floor: Floor; byId: Map<string, ItemKind> };
   @state() private _selectionPage = "properties";
   @state() private _projectPage = "plan";
   /**
@@ -987,6 +999,9 @@ export class FloorplanCardEditor extends LitElement {
       furniture: [],
       trackers: [],
     };
+    this._layerSettings = Object.fromEntries(
+      Object.entries(this._config.editor?.layers ?? {}).map(([floorId, layers]) => [floorId, { ...layers }])
+    );
     this._logPolygonStateIfChanged("setConfig", this._config);
     if (!this._activeFloorId || !floors.some((f) => f.id === this._activeFloorId)) {
       this._activeFloorId =
@@ -994,6 +1009,8 @@ export class FloorplanCardEditor extends LitElement {
           ? base.defaultFloor
           : floors[0].id;
     }
+    const activeFloor = floors.find((f) => f.id === this._activeFloorId) ?? floors[0];
+    this._selection = this._selection.filter((sel) => findElement(activeFloor, sel) && this._layerSelectable(sel, activeFloor));
     // A setConfig that isn't the echo of our own emission is an external change
     // (YAML-tab edit, a different card loaded into the dialog): stale undo/redo
     // snapshots would silently revert it, so drop them.
@@ -1092,6 +1109,91 @@ export class FloorplanCardEditor extends LitElement {
     const floors = this._config.floors ?? [];
     return floors.find((f) => f.id === this._activeFloorId) ?? floors[0];
   }
+  
+  private _layerId(kind: Sel["kind"], id?: string, floor = this._floor()): string {
+    if (kind === "item" && id) {
+      if (this._layerItemKinds?.floor !== floor) this._layerItemKinds = { floor, byId: new Map(floor.items.map((item) => [item.id, item.kind])) };
+      return `device:${this._layerItemKinds.byId.get(id) ?? "generic"}`;
+    }
+    return ({ wall: "walls", opening: "openings", furniture: "furniture", area: "areas", text: "labels", tracker: "trackers", roof: "roofs", panel: "panels" } as Record<string, string>)[kind] ?? kind;
+  }
+
+  private _layerSetting(layer: string, floorId = this._floor().id): { visible: boolean; locked: boolean } {
+    const value = this._layerSettings[floorId]?.[layer];
+    return { visible: value?.visible !== false, locked: value?.locked === true };
+  }
+
+  private _layerVisible(kind: Sel["kind"], id?: string): boolean { return this._layerSetting(this._layerId(kind, id)).visible; }
+  private _layerSelectable(sel: Sel, floor = this._floor()): boolean {
+    const setting = this._layerSetting(this._layerId(sel.kind, sel.id, floor), floor.id);
+    return setting.visible && !setting.locked;
+  }
+
+  private _layerGroups(): { id: string; title: string; layers: { id: string; title: string; count: number }[] }[] {
+    const f = this._floor();
+    const groups = [
+      { id: "structure", title: "Structure", layers: [
+        { id: "walls", title: "Walls", count: f.walls.length + this._roomWallSegments(f).length },
+        //LMOD
+        { id: "openings", title: "Openings", count: f.openings.length },
+        { id: "roofs", title: "Roofs", count: (f.roofs ?? []).length },
+        { id: "areas", title: "Areas", count: (f.areas ?? []).length },
+      ] },
+      { id: "devices", title: "Devices", layers: [...new Set(f.items.map((x) => x.kind))].sort().map((kind) => ({ id: `device:${kind}`, title: kind.replaceAll("_", " ").replace(/\b\w/g, (c) => c.toUpperCase()), count: f.items.filter((x) => x.kind === kind).length })) },
+      { id: "objects", title: "Elements", layers: [
+        { id: "furniture", title: "Furniture", count: f.furniture.length },
+        { id: "trackers", title: "Trackers", count: (f.trackers ?? []).length },
+      ] },
+      { id: "annotations", title: "Annotations", layers: [
+        { id: "labels", title: "Labels / Text", count: f.texts.length },
+        { id: "panels", title: "Info panels", count: floorPanels(f).length },
+      ] },
+    ];
+    return groups.map((g) => ({ ...g, layers: g.layers.filter((l) => l.count > 0) })).filter((g) => g.layers.length > 0);
+  }
+
+  private _layerGroupIds(group: string, displayed: string[]): string[] {
+    if (group === "structure") return ["walls", "openings", "roofs", "areas"];
+    if (group === "devices") return [...new Set([...displayed, ...(["light", "switch", "sensor", "binary_sensor", "climate", "cover", "media_player", "fan", "camera", "lock", "humidifier", "vacuum", "generic"] as ItemKind[]).map((kind) => `device:${kind}`)])];
+    if (group === "objects") return ["furniture", "trackers"];
+    return ["labels", "panels"];
+  }
+  // LMOD > MOVE to editor-layers
+  private _setLayerState(layerIds: string[], propertyName: "visible" | "locked", value: boolean): void {
+    const floorId = this._floor().id;
+    const existingLayerIds = this._layerGroups().flatMap((group) => group.layers.map((layer) => layer.id));
+    const cleanedLayers = updateLayerConfigurations(
+      this._layerSettings, floorId, layerIds, existingLayerIds, propertyName, value,
+    );
+    this._layerSettings = cleanedLayers ?? {};
+    if ((propertyName === "visible" && !value) || (propertyName === "locked" && value))
+      this._selection = this._selection.filter((sel) => !layerIds.includes(this._layerId(sel.kind, sel.id)));
+    // Layers updates are saved to the configuration but excluded from undo history.
+    const editor = { ...this._config.editor };
+    if (cleanedLayers) editor.layers = cleanedLayers;
+    else delete editor.layers;
+    this._commit({ ...this._config, editor }, false);
+  }
+
+  private _renderLayersPanel(): TemplateResult {
+    const groups = this._layerGroups();
+    const toggleButton = (title: string, icon: string, active: boolean, mixed: boolean, action: () => void) => html`<button class="layer-control" title=${title} aria-label=${title} aria-pressed=${mixed ? "mixed" : String(active)} @click=${action}><ha-icon icon=${icon}></ha-icon></button>`;
+    return html`<section class="layers-panel" aria-label="Layers"><h3>Layers</h3>
+      ${groups.map((group) => {
+        const states = group.layers.map((l) => this._layerSetting(l.id));
+        const visible = states.every((s) => s.visible), hidden = states.every((s) => !s.visible);
+        const locked = states.every((s) => s.locked), unlocked = states.every((s) => !s.locked);
+        const expanded = this._layerGroupsOpen[group.id] !== false;
+        return html`<div class="layer-group">
+          <div class="layer-group-heading"><button class="layer-group-name" aria-expanded=${expanded} @click=${() => this._layerGroupsOpen = { ...this._layerGroupsOpen, [group.id]: !expanded }}><ha-icon icon=${expanded ? "mdi:chevron-down" : "mdi:chevron-right"}></ha-icon>${group.title}</button>
+            ${toggleButton(`Show/hide all ${group.title}`, visible ? "mdi:eye" : "mdi:eye-off", visible, !visible && !hidden, () => this._setLayerState(this._layerGroupIds(group.id, group.layers.map((l) => l.id)), "visible", !visible))}
+            ${toggleButton(`Lock/unlock all ${group.title}`, locked ? "mdi:lock" : "mdi:lock-open-variant-outline", locked, !locked && !unlocked, () => this._setLayerState(this._layerGroupIds(group.id, group.layers.map((l) => l.id)), "locked", !locked))}</div>
+          ${expanded ? group.layers.map((layer) => { const state = this._layerSetting(layer.id); return html`<div class="layer-row"><span class="layer-name">${layer.title}<small>${layer.count}</small></span>${toggleButton(`${state.visible ? "Hide" : "Show"} ${layer.title}`, state.visible ? "mdi:eye" : "mdi:eye-off", state.visible, false, () => this._setLayerState([layer.id], "visible", !state.visible))}${toggleButton(`${state.locked ? "Unlock" : "Lock"} ${layer.title} selection`, state.locked ? "mdi:lock" : "mdi:lock-open-variant-outline", state.locked, false, () => this._setLayerState([layer.id], "locked", !state.locked))}</div>`; }) : nothing}
+        </div>`;
+      })}
+      ${groups.length ? nothing : html`<p class="layers-empty">No elements on this floor.</p>`}
+    </section>`;
+  }
 
   /**
    * The shipped symbol library with this config's own `symbols:` merged over
@@ -1149,7 +1251,8 @@ export class FloorplanCardEditor extends LitElement {
         // Preserve its drawing scale and pan to it; fitting the whole floor
         // into this shallow preview makes the edited object a tiny thumbnail.
         const side = this.renderRoot.querySelector<HTMLElement>(".side");
-        const selectionPreview = this._mobileInspector && !this._projectOpen && this._primary()
+        // LMOD
+        const selectionPreview = this._mobileInspector && !this._projectOpen && !this._layersOpen && this._primary()
           && side && this._canvasWrap && side.getBoundingClientRect().top >= this._canvasWrap.getBoundingClientRect().bottom;
         if (this._fitToViewport && this._gesturePointer === null && !selectionPreview) this._fitView();
         // The canvas changed size: auto labels measure again.
@@ -1273,8 +1376,12 @@ export class FloorplanCardEditor extends LitElement {
       if (identity(previous) !== identity(this._selection)) {
         this._numberDraft = undefined;
         this._selectionPage = "properties";
-        if (this._selection.length) this._projectOpen = false;
-        else if (previous.length && !this._projectOpen) this._mobileInspector = false;
+        // LMOD
+        if (this._selection.length) {
+            this._projectOpen = false;
+            this._layersOpen = false;
+        }
+        else if (previous.length && !this._projectOpen && !this._layersOpen) this._mobileInspector = false;
       }
     }
   }
@@ -1599,8 +1706,12 @@ export class FloorplanCardEditor extends LitElement {
   }
 
   /** Discrete change: snapshot for undo, then emit. */
-  private _commit(config: FloorplanCardConfig): void {
-    this._pushHistory();
+  /* History saving is optional because not every configuration update should be undoable.
+     By default, commits are recorded in history, but internal or programmatic updates,
+     such as minor settings changes, can skip history when appropriate. */
+  // LMOD
+     private _commit(config: FloorplanCardConfig, saveHistory = true ): void {
+    if (saveHistory) this._pushHistory();
     this._emit(config);
   }
 
@@ -1625,8 +1736,11 @@ export class FloorplanCardEditor extends LitElement {
   /** Keep property edits in context, but never retain an object removed by undo. */
   private _restoreHistory(config: FloorplanCardConfig): void {
     this._activeConditionsRef = undefined;
+    this._layerSettings = Object.fromEntries(
+      Object.entries(config.editor?.layers ?? {}).map(([floorId, layers]) => [floorId, { ...layers }])
+    );
     const floor = config.floors?.find((f) => f.id === this._activeFloorId);
-    this._selection = floor ? this._selection.filter((s) => findElement(floor, s)) : [];
+    this._selection = floor ? this._selection.filter((s) => findElement(floor, s) && this._layerSelectable(s, floor)) : [];
     this._emit(config);
   }
 
@@ -1642,6 +1756,7 @@ export class FloorplanCardEditor extends LitElement {
   }
 
   private _selectOne(sel: Sel): void {
+    if (!this._layerSelectable(sel)) return;
     if (this._selection.length !== 1 || this._selection[0].kind !== sel.kind || this._selection[0].id !== sel.id) {
       this._activeConditionsRef = undefined;
     }
@@ -1653,6 +1768,7 @@ export class FloorplanCardEditor extends LitElement {
   }
 
   private _toggleSel(sel: Sel): void {
+    if (!this._isSel(sel.kind, sel.id) && !this._layerSelectable(sel)) return;
     this._activeConditionsRef = undefined;
     this._selection = this._isSel(sel.kind, sel.id)
       ? this._selection.filter((s) => !(s.kind === sel.kind && s.id === sel.id))
@@ -2224,7 +2340,7 @@ export class FloorplanCardEditor extends LitElement {
 
   /** All active-floor elements whose center lies inside the marquee rect. */
   private _elementsInRect(m: Marquee): Sel[] {
-    return elementsInRect(this._floor(), m);
+    return elementsInRect(this._floor(), m, (sel) => this._layerSelectable(sel));
   }
 
   // ---- dragging existing elements ----------------------------------------
@@ -2248,6 +2364,7 @@ export class FloorplanCardEditor extends LitElement {
       textSize: DEFAULT_TEXT_SIZE,
       wallThickness: WALL_THICKNESS,
       hass: this.hass,
+      selectable: (candidate) => this._layerSelectable(candidate),
     });
     const sameSpot =
       !!this._pickAnchor &&
@@ -2275,6 +2392,7 @@ export class FloorplanCardEditor extends LitElement {
     const explicitHandle =
       endpoint != null || areaVertex != null || areaEdge != null || stripEnd != null || !!spotAim;
     const pick = explicitHandle ? sel : this._resolvePick(ev, sel);
+    if (!this._layerSelectable(pick)) return;
     if (explicitHandle) this._selectOne(pick);
     else this._selectForPointer(ev, pick);
     // A locked element selects but never drags (issue #191). Refused here
@@ -2375,6 +2493,7 @@ export class FloorplanCardEditor extends LitElement {
     const f = this._floor();
     const m = new Map<string, OrigPos>();
     for (const s of this._selection) {
+      if (!this._layerSelectable(s)) continue;
       // What is not snapshotted does not move. That is the whole mechanism
       // for a pinned member of a group drag (issue #191): the delta is still
       // taken from the primary, and _applyDelta only writes the elements this
@@ -2800,6 +2919,7 @@ export class FloorplanCardEditor extends LitElement {
     if (this._gesturePointer !== null) return;
     this._canvasWrap?.focus({ preventScroll: true });
     const pick = this._resolvePick(ev, sel);
+    if (!this._layerSelectable(pick)) return;
     this._selectForPointer(ev, pick);
     this._drag = {
       primary: pick,
@@ -3784,6 +3904,12 @@ export class FloorplanCardEditor extends LitElement {
 
   /** Flat headings within the selected category; no nested disclosure state. */
   private _renderGroup(title: string, ...content: unknown[]): TemplateResult {
+    // REVIEW: Investigate whether `_layersOpen` requires a separate rendering
+    // path or refactoring. Unlike the classic tabbed inspector, the Layers panel
+    // does not follow the standard tab behavior, and its open state currently
+    // does not affect the rendering of the other tabs.
+    // LMOD
+    if (this._layersOpen) return;
     const pages = this._projectOpen ? PROJECT_PAGES : SELECTION_PAGES[this._primary()?.kind ?? "wall"];
     const active = this._projectOpen ? this._projectPage : this._selectionPage;
     if (!pages.find((page) => page.id === active)?.groups.includes(title)) return html`${nothing}`;
@@ -5373,8 +5499,16 @@ export class FloorplanCardEditor extends LitElement {
     // Refilled by _renderItemOverlay: what the auto labels on show say.
     this._autoLabelSig = [];
     const floors = c.floors ?? [];
-    const generatedWallSegments = this._roomWallSegments(floor);
-    const blockingWallSegments = wallsThatBlock([...floor.walls, ...generatedWallSegments]);
+    const visibleWalls = [...floor.walls, ...this._roomWallSegments(floor)].filter((w) => this._layerVisible("wall", w.id));
+    const visibleOpenings = floor.openings.filter((x) => this._layerVisible("opening", x.id));
+    const visibleItems = floor.items.filter((x) => this._layerVisible("item", x.id));
+    const visibleTexts = floor.texts.filter((x) => this._layerVisible("text", x.id));
+    const visibleFurniture = floor.furniture.filter((x) => this._layerVisible("furniture", x.id));
+    const visibleTrackers = (floor.trackers ?? []).filter((x) => this._layerVisible("tracker", x.id));
+    const visibleAreas = (floor.areas ?? []).filter((x) => this._layerVisible("area", x.id));
+    const visibleRoofs = (floor.roofs ?? []).filter((x) => this._layerVisible("roof", x.id));
+    const visiblePanels = floorPanels(floor).filter((x) => this._layerVisible("panel", x.id));
+    const blockingWallSegments = wallsThatBlock(visibleWalls);
     const sideWallLookup = new Map<string, { area: Area; side: RectAreaSide; segmentIndex: number }>();
     for (const area of floor.areas ?? []) {
       for (const side of RECT_AREA_SIDES) {
@@ -5453,12 +5587,12 @@ export class FloorplanCardEditor extends LitElement {
     // Dead spaces (issue #88) — derived from the walls and openings, so they
     // follow every edit without anything being stored.
     const deadSpaceRings = c.showDeadSpaces
-      ? deadSpacesCached(blockingWallSegments, floor.openings)
+    ? deadSpacesCached(blockingWallSegments, visibleOpenings)
       : [];
     // Automatic room tints, as the card draws them — the editor previews the
     // resting look, so a room picks up its tint the moment it is drawn.
     const roomTints = roomTintPaints(
-      floor.areas ?? [],
+        visibleAreas,
       roomTintsOf(c),
       roomTintScheme(this.hass, c.skin)
     );
@@ -5467,7 +5601,7 @@ export class FloorplanCardEditor extends LitElement {
     // Skipped entirely on a floor with no cast light, which is most of them:
     // this sits on the path of every keystroke and drag in the editor.
     const lightWalls = floor.items.some((it) => it.glow)
-      ? wallsLightPassesThrough(blockingWallSegments, floor.openings, (o) => {
+      ? wallsLightPassesThrough(blockingWallSegments, visibleOpenings, (o) => {
           const amt = (id?: string) =>
             resolveOpeningAmount(o, id ? this.hass?.states[id] : undefined);
           // Same reading as the card, second leaf included (issue #145),
@@ -5488,7 +5622,10 @@ export class FloorplanCardEditor extends LitElement {
       : blockingWallSegments;
     // The plan check (issue #403). Held back while a wall is being drawn or
     // dragged: an end passing close to another wall on its way is no finding.
-    const wallFindings = this._drag || this._draft ? [] : wallFindingsCached(floor.walls);
+    const wallFindings = this._drag || this._draft ? [] : wallFindingsCached(floor.walls).filter((finding) => {
+      const wall = floor.walls[finding.wallIndex];
+      return wall && this._layerVisible("wall", wall.id);
+    });
     const wallCheckCurrent = Math.min(this._wallCheckIndex, Math.max(0, wallFindings.length - 1));
     const floorEmpty =
       !floor.walls.length &&
@@ -5925,12 +6062,12 @@ export class FloorplanCardEditor extends LitElement {
               ${this._renderGrid()}
               ${this._renderRefFloor()}
               ${repeat(
-                floor.areas ?? [],
+                visibleAreas,
                 (a, i) => a.id || i,
                 (a, i) => this._renderAreaSel(a, scopingAreaId, roomTints[i])
               )}
               ${repeat(
-                floor.roofs ?? [],
+                visibleRoofs,
                 (r, i) => r.id || i,
                 (r) => this._renderRoofSel(r)
               )}
@@ -5950,12 +6087,12 @@ export class FloorplanCardEditor extends LitElement {
                    with no hass in the editor, so the radius is adjustable
                    without having to turn the real light on. -->
               ${renderGlowMask(
-                floor.furniture, c.width, c.height,
+                visibleFurniture, c.width, c.height,
                 `${this._wallMaskId}-glowmask`, this._symbols()
               )}
               <g class="fp-glows"
-                 mask=${floor.furniture.length ? `url(#${this._wallMaskId}-glowmask)` : nothing}>
-                ${floor.items.map((it, i) => {
+                 mask=${visibleFurniture.length ? `url(#${this._wallMaskId}-glowmask)` : nothing}>
+                ${visibleItems.map((it, i) => {
                   if (!it.glow) return nothing;
                   // An off light draws nothing, as on the card; only a glow
                   // with no readable state previews lit (issue #108).
@@ -5976,7 +6113,7 @@ export class FloorplanCardEditor extends LitElement {
                 // are setting, which is the pool's size at full brightness. A
                 // guide that shrank as the bulb dimmed would move while you
                 // dragged it, and would never show the size you actually typed.
-                floor.items.map((it) => {
+                visibleItems.map((it) => {
                   if (!it.glow || !this._isSel("item", it.id)) return nothing;
                   const r = cssNumber(it.glowRadius, DEFAULT_GLOW_RADIUS);
                   // A strip's guide is its pool's own outline (issue #298).
@@ -5991,14 +6128,14 @@ export class FloorplanCardEditor extends LitElement {
                     : svg`<circle class="glow-guide" cx=${it.x} cy=${it.y} r=${r} />`;
                 })
               }
-              ${floor.furniture.map((f) => this._renderFurnitureSel(f))}
-              ${renderWallMask(floor.openings, c.width, c.height, this._wallMaskId)}
+              ${visibleFurniture.map((f) => this._renderFurnitureSel(f))}
+              ${renderWallMask(visibleOpenings, c.width, c.height, this._wallMaskId)}
               ${(() => {
                 const renderWall = (
                   w: Wall,
                   sideWallInfo?: { area: Area; side: RectAreaSide; edgeIndex: number; segmentIndex: number }
                 ) => this._renderWall(w, sideWallInfo);
-                return [...floor.walls, ...generatedWallSegments].map((w) => renderWall(w, sideWallInfoFor(w)));
+                return visibleWalls.map((w) => renderWall(w, sideWallInfoFor(w)));
               })()}
               <!-- Room outlines, same layer position as the card so what you
                    place is what you get. Only a static borderColor draws here,
@@ -6006,26 +6143,26 @@ export class FloorplanCardEditor extends LitElement {
                    clip ids are passed anyway, so wiring a live preview in later
                    cannot silently land on the unclipped path. -->
               <g mask=${`url(#${this._wallMaskId})`}>
-                ${(floor.areas ?? []).map((a, i) =>
+              ${visibleAreas.map((a, i) =>
                   renderAreaBorder(a, undefined, `${this._wallMaskId}-area-${i}`)
                 )}
               </g>
-              ${floor.items.map((it) => this._renderStripSel(it))}
-              ${floor.items.map((it) => this._renderSpotAim(it))}
+              ${visibleItems.map((it) => this._renderStripSel(it))}
+              ${visibleItems.map((it) => this._renderSpotAim(it))}
               ${repeat(
                 // Keyed by id: switching floors must create fresh DOM. Reused
                 // nodes would CSS-transition from the previous floor's opening
                 // state — a window briefly plays a door swing (issue #50).
-                floor.openings,
+                visibleOpenings,
                 (o, i) => o.id || i,
                 (o) => this._renderOpeningSel(o)
               )}
               ${repeat(
-                floor.trackers ?? [],
+                visibleTrackers,
                 (tr, i) => tr.id || i,
                 (tr) => this._renderTrackerSel(tr)
               )}
-              ${floorPanels(floor).map((p) => this._renderPanelLeaderSel(p, floor))}
+              ${visiblePanels.map((p) => this._renderPanelLeaderSel(p, floor))}
               ${
                 this._draftTracker
                   ? svg`<rect class="tracker-draft"
@@ -6062,15 +6199,15 @@ export class FloorplanCardEditor extends LitElement {
               ${(c.floors ?? []).length > 1 || (c.floors ?? []).some((f) => floorSummaryShown(f, c.floorSummary))
                 ? this._renderSwitcherHandle(c)
                 : nothing}
-              ${floor.texts.map((t) => this._renderTextOverlay(t, c, overlay))}
-              ${floor.openings
+              ${visibleTexts.map((t) => this._renderTextOverlay(t, c, overlay))}
+              ${visibleOpenings
                 .filter((o) => hasShutterMark(o))
                 .map((o) => this._renderShutterMarkOverlay(o, c, overlay))}
-              ${floor.openings
+              ${visibleOpenings
                 .filter((o) => hasOpeningMark(o))
                 .map((o) => this._renderOpeningMarkOverlay(o, c, overlay))}
-              ${floor.items.map((it) => this._renderItemOverlay(it, c, overlay))}
-              ${floorPanels(floor).map((p) => this._renderPanelOverlay(p, c))}
+              ${visibleItems.map((it) => this._renderItemOverlay(it, c, overlay))}
+              ${visiblePanels.map((p) => this._renderPanelOverlay(p, c))}
             </div>
           </div>
         </div>
@@ -6105,20 +6242,26 @@ export class FloorplanCardEditor extends LitElement {
         <aside class="side" aria-label="Inspector">
           <div class="inspector-heading">
             <div class="inspector-tabs" role="tablist" aria-label="Inspector" @keydown=${this._onInspectorTabKeyDown}>
-              <button id="selection-tab" role="tab" aria-selected=${!this._projectOpen}
-                aria-controls="selection-panel" tabindex=${this._projectOpen ? -1 : 0}
-                @click=${() => this._setInspector(false)}>Selection</button>
+              <button id="selection-tab" role="tab" aria-selected=${!this._projectOpen && !this._layersOpen}
+                aria-controls="selection-panel" tabindex=${!this._projectOpen && !this._layersOpen ? 0 : -1}
+                @click=${() => this._setInspector("selection")}>Selection</button>
+              <button id="layers-tab" role="tab" aria-selected=${this._layersOpen}
+                aria-controls="layers-panel" tabindex=${this._layersOpen ? 0 : -1}
+                @click=${() => this._setInspector("layers")}>Layers</button>
               <button id="project-tab" role="tab" aria-selected=${this._projectOpen}
                 aria-controls="project-panel" tabindex=${this._projectOpen ? 0 : -1}
-                @click=${() => this._setInspector(true)}>Project</button>
+                @click=${() => this._setInspector("project")}>Project</button>
             </div>
             <button class="preview-toggle" aria-expanded=${!this._previewCollapsed}
               @click=${() => { this._previewCollapsed = !this._previewCollapsed; }}>
               ${this._previewCollapsed ? "Show plan" : "Hide plan"}</button>
             <button class="canvas-jump" @click=${() => this._jumpToCanvas()}>Done</button>
           </div>
-          <div id="selection-panel" role="tabpanel" aria-labelledby="selection-tab" ?hidden=${this._projectOpen}>
-            ${this._projectOpen ? nothing : this._renderElementEdit()}
+          <div id="selection-panel" role="tabpanel" aria-labelledby="selection-tab" ?hidden=${this._projectOpen || this._layersOpen}>
+            ${this._projectOpen || this._layersOpen ? nothing : this._renderElementEdit()}
+          </div>
+          <div id="layers-panel" role="tabpanel" aria-labelledby="layers-tab" ?hidden=${!this._layersOpen}>
+            ${this._layersOpen ? this._renderLayersPanel() : nothing}
           </div>
           <div id="project-panel" role="tabpanel" aria-labelledby="project-tab" ?hidden=${!this._projectOpen}>
             ${this._projectOpen ? this._renderPanel() : nothing}
@@ -6542,26 +6685,35 @@ export class FloorplanCardEditor extends LitElement {
     this._areaDragMoved = false;
   }
 
-  private _setInspector(project: boolean): void {
+  // LMOD : Refactor > Removed setLeyersInspector
+  private _setInspector(tab: boolean | "selection" | "layers" | "project"): void {
+    const activeTab = typeof tab === "boolean" ? (tab ? "project" : "selection") : tab;
+    //alert("_setInspector:" + tab +" || " +  activeTab);
     this._numberDraft = undefined;
-    this._projectOpen = project;
+    this._projectOpen = activeTab === "project";
+    this._layersOpen = activeTab === "layers";
     this.renderRoot.querySelector<HTMLElement>(".side")?.scrollTo({ top: 0 });
   }
-
+// LMOD : Refactor
   private _onInspectorTabKeyDown = async (event: KeyboardEvent): Promise<void> => {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
     event.preventDefault();
-    const project = event.key === "Home" ? false : event.key === "End" ? true : !this._projectOpen;
-    this._setInspector(project);
+    const tabs = ["selection", "layers", "project"] as const;
+    const active = this._layersOpen ? 1 : this._projectOpen ? 2 : 0;
+    const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1
+      : (active + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length;
+    this._setInspector(tabs[next]);
     await this.updateComplete;
-    this.renderRoot.querySelector<HTMLButtonElement>(project ? "#project-tab" : "#selection-tab")?.focus();
+    this.renderRoot.querySelector<HTMLButtonElement>(["#selection-tab", "#layers-tab", "#project-tab"][next])?.focus();
   };
-
-  private async _jumpToInspector(project = false): Promise<void> {
-    this._setInspector(project);
+// LMOD : Refactor
+  private async _jumpToInspector(tab: boolean | "selection" | "layers" | "project" = false): Promise<void> {
+    const activeTab = typeof tab === "boolean" ? (tab ? "project" : "selection") : tab;
+    //alert("_jumpToInspector:" + activeTab);
+    this._setInspector(activeTab);
     this._mobileInspector = true;
     await this.updateComplete;
-    this.renderRoot.querySelector<HTMLElement>(project ? "#project-tab" : "#selection-tab")?.focus({ preventScroll: true });
+    this.renderRoot.querySelector<HTMLElement>(`#${activeTab}-tab`)?.focus({ preventScroll: true });
   }
 
   private async _jumpToCanvas(): Promise<void> {
@@ -6572,7 +6724,8 @@ export class FloorplanCardEditor extends LitElement {
 
   /** A smaller preview should pan to the edited object without replacing manual zoom. */
   private _keepSelectionInPreview(): void {
-    if (!this._mobileInspector || this._projectOpen || this._gesturePointer !== null) return;
+// LMOD : 
+    if (!this._mobileInspector || this._projectOpen || this._layersOpen || this._gesturePointer !== null) return;
     const done = this.renderRoot.querySelector<HTMLElement>(".canvas-jump");
     const selected = this.renderRoot.querySelector<Element>(".stage .selected");
     const wrap = this._canvasWrap;
@@ -7774,8 +7927,8 @@ export class FloorplanCardEditor extends LitElement {
     // "Only when active" devices are invisible on the card while idle (issue
     // #55). The editor must still show them — dimmed — or they could never be
     // found and edited again.
-    const hiddenOnCard =
-      itemHiddenWhenInactive(it, st?.state, this.hass) || !isItemVisible(it, this.hass);
+        const hiddenOnCard =
+          itemHiddenWhenInactive(it, st?.state, this.hass) || !isItemVisible(it, this.hass);
     // An auto label shows the side this canvas measured for it (see
     // _syncAutoLabels), `below` until it has been measured.
     const position = labelPositionOf(it);

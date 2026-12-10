@@ -902,7 +902,7 @@ export function snapWallEnd(
 }
 
 /** All floor elements whose reference point lies inside the (any-orientation) rect. */
-export function elementsInRect(f: Floor, m: Rect): Sel[] {
+export function elementsInRect(f: Floor, m: Rect, selectable: (sel: Sel) => boolean = () => true): Sel[] {
   const minX = Math.min(m.x0, m.x1);
   const maxX = Math.max(m.x0, m.x1);
   const minY = Math.min(m.y0, m.y1);
@@ -910,20 +910,20 @@ export function elementsInRect(f: Floor, m: Rect): Sel[] {
   const inside = (x: number, y: number) => x >= minX && x <= maxX && y >= minY && y <= maxY;
   const out: Sel[] = [];
   for (const w of f.walls)
-    if (inside((w.x1 + w.x2) / 2, (w.y1 + w.y2) / 2)) out.push({ kind: "wall", id: w.id });
-  for (const o of f.openings) if (inside(o.x, o.y)) out.push({ kind: "opening", id: o.id });
-  for (const it of f.items) if (inside(it.x, it.y)) out.push({ kind: "item", id: it.id });
-  for (const t of f.texts) if (inside(t.x, t.y)) out.push({ kind: "text", id: t.id });
-  for (const fu of f.furniture) if (inside(fu.x, fu.y)) out.push({ kind: "furniture", id: fu.id });
+    if (inside((w.x1 + w.x2) / 2, (w.y1 + w.y2) / 2) && selectable({ kind: "wall", id: w.id })) out.push({ kind: "wall", id: w.id });
+  for (const o of f.openings) if (inside(o.x, o.y) && selectable({ kind: "opening", id: o.id })) out.push({ kind: "opening", id: o.id });
+  for (const it of f.items) if (inside(it.x, it.y) && selectable({ kind: "item", id: it.id })) out.push({ kind: "item", id: it.id });
+  for (const t of f.texts) if (inside(t.x, t.y) && selectable({ kind: "text", id: t.id })) out.push({ kind: "text", id: t.id });
+  for (const fu of f.furniture) if (inside(fu.x, fu.y) && selectable({ kind: "furniture", id: fu.id })) out.push({ kind: "furniture", id: fu.id });
   for (const tr of f.trackers ?? [])
-    if (inside(tr.x + tr.w / 2, tr.y + tr.h / 2)) out.push({ kind: "tracker", id: tr.id });
+    if (inside(tr.x + tr.w / 2, tr.y + tr.h / 2) && selectable({ kind: "tracker", id: tr.id })) out.push({ kind: "tracker", id: tr.id });
   for (const a of f.areas ?? []) {
     const c = polygonCentroid(a.points);
-    if (inside(c.x, c.y)) out.push({ kind: "area", id: a.id });
+    if (inside(c.x, c.y) && selectable({ kind: "area", id: a.id })) out.push({ kind: "area", id: a.id });
   }
   for (const r of f.roofs ?? []) {
     const c = polygonCentroid(r.points);
-    if (inside(c.x, c.y)) out.push({ kind: "roof", id: r.id });
+    if (inside(c.x, c.y) && selectable({ kind: "roof", id: r.id })) out.push({ kind: "roof", id: r.id });
   }
   return out;
 }
@@ -1029,11 +1029,14 @@ export function elementsAtPoint(
   f: Floor,
   x: number,
   y: number,
-  opts: { itemSize: number; textSize: number; wallThickness: number; hass?: RenderHass }
+  opts: { itemSize: number; textSize: number; wallThickness: number; hass?: RenderHass; selectable?: (sel: Sel) => boolean }
 ): Sel[] {
   const hits: { sel: Sel; rank: number; order: number; locked: boolean }[] = [];
-  const push = (kind: SelKind, id: string, order: number, locked?: boolean) =>
-    hits.push({ sel: { kind, id }, rank: PICK_ORDER.indexOf(kind), order, locked: !!locked });
+  const push = (kind: SelKind, id: string, order: number, locked?: boolean) => {
+    const sel = { kind, id };
+    if (opts.selectable && !opts.selectable(sel)) return;
+    hits.push({ sel, rank: PICK_ORDER.indexOf(kind), order, locked: !!locked });
+  };
 
   f.items.forEach((it, i) => {
     const r = (it.size ?? opts.itemSize) / 2 + HIT.pad;

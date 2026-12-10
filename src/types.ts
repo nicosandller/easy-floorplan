@@ -2257,9 +2257,27 @@ export interface PaletteColor {
   color: string;
 }
 
+/** Persisted editor-only layer preferences, keyed by stable layer identifier. */
+export interface EditorLayerSetting {
+  visible?: boolean;
+  locked?: boolean;
+}
+
+/** Editor preferences stored alongside the project config, never on floor objects. */
+export interface FloorplanEditorSettings {
+  /**
+   * Per-floor category settings (`floor id` → stable layer id → preference).
+   * For example, `editor.layers.main.walls`. Absent values mean visible and
+   * unlocked. Categories remain derived from the floor's actual elements.
+   */
+  layers?: Record<string, Record<string, EditorLayerSetting>>;
+}
+
 export interface FloorplanCardConfig extends LovelaceCardConfig {
   type: string;
   title?: string;
+  /** UI-only editor preferences, persisted with the project configuration. */
+  editor?: FloorplanEditorSettings;
   /** Virtual canvas size; the SVG viewBox uses these. Drawing is resolution-independent. */
   width: number;
   height: number;

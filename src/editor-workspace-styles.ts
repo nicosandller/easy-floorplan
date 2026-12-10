@@ -155,6 +155,20 @@ export const editorWorkspaceStyles = css`
   .inspector-tabs button { min-height: 42px; padding: 10px 2px; border: 0; border-radius: 0; border-bottom: 2px solid transparent; color: var(--editor-muted); background: transparent; font-weight: 600; }
   .inspector-tabs button[aria-selected="true"] { color: var(--editor-accent); border-bottom-color: var(--editor-accent); }
   .inspector-tabs button:hover { color: var(--editor-accent); background: transparent; }
+  .layers-panel { padding: 16px; }
+  .layers-panel h3 { margin: 0 0 16px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--editor-muted); }
+  .layer-group { margin: 0 0 14px; }
+  .layer-group-heading, .layer-row { display: flex; align-items: center; min-height: 38px; gap: 6px; }
+  .layer-group-heading { border-bottom: 1px solid var(--editor-line); }
+  .layer-group-name { display: flex; align-items: center; flex: 1; min-width: 0; gap: 6px; padding: 6px 0; border: 0; background: transparent; color: var(--editor-ink); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; text-align: left; }
+  .layer-group-name ha-icon { --mdc-icon-size: 18px; }
+  .layer-row { padding-left: 24px; }
+  .layer-name { display: flex; align-items: baseline; flex: 1; min-width: 0; gap: 8px; color: var(--editor-ink); font-size: 13px; }
+  .layer-name small { color: var(--editor-muted); font-size: 11px; }
+  .layer-control { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--editor-muted); }
+  .layer-control:hover, .layer-control[aria-pressed="true"] { background: var(--editor-hover); color: var(--editor-accent); }
+  .layer-control[aria-pressed="mixed"] { color: var(--editor-accent); box-shadow: inset 0 -2px var(--editor-accent); }
+  .layers-empty { color: var(--editor-muted); font-size: 13px; }
   .canvas-jump, .preview-toggle { min-height: 44px; padding: 5px; border: 0; color: var(--editor-accent); font-size: 12px; }
   .preview-toggle { margin-left: auto; }
   .context-bar .inspector-jump { color: var(--editor-accent); margin-left: auto; }
