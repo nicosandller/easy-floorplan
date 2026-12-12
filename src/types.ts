@@ -2045,8 +2045,12 @@ export interface FloorLightLayer {
    * `entity: sun.sun, state: below_horizon`.
    */
   state?: string | string[];
-  /** Sun direction this picture was rendered for, or `"sky"` for daylight. */
-  sun?: number | "sky";
+  /**
+   * Sun direction this picture was rendered for, `"sky"` for daylight, or
+   * `"moon"` for moonlight: scaled by the moon's real height, phase, the dark
+   * and the clouds, from the instance's location (as `moonlight` does).
+   */
+  sun?: number | "sky" | "moon";
   /**
    * Strength multiplier, default 1. Above 1 brightens a faint render. A layer
    * with neither `entity` nor `sun` is always on at this strength (a faint

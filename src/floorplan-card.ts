@@ -3164,7 +3164,8 @@ export class FloorplanCard extends LitElement {
               // Rendered light over the floor image (Floor.lightLayers): each
               // picture is added (plus-lighter) at its lamp's brightness and
               // colour, or the sun's — see light-layers.ts.
-              const paints = lightLayerPaints(active, c, renderHass);
+              const skyNow = { time: replayState.enabled ? replayState.currentTime * 1000 : Date.now(), location: this.hass?.config };
+              const paints = lightLayerPaints(active, c, renderHass, skyNow);
               if (!paints.length) return nothing;
               return svg`<g class="fp-light-layers">
                 ${paints.map((p, i) => {
@@ -3180,7 +3181,7 @@ export class FloorplanCard extends LitElement {
               // Things that come and go (Floor.overlays): the cut-out with its
               // own light added on top, clipped to the cut-out's alpha, so a
               // car is lit like the driveway around it — see light-layers.ts.
-              const ovs = overlayPaints(active, c, renderHass);
+              const ovs = overlayPaints(active, c, renderHass, { time: replayState.enabled ? replayState.currentTime * 1000 : Date.now(), location: this.hass?.config });
               if (!ovs.length) return nothing;
               const fit = imageFitRatio(active.imageFit);
               return svg`<g class="fp-overlays">

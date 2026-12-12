@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MOON_STRENGTH, moonlightOf } from "./render";
 import { bearingGap, entityLayerGain, gainMatrix, lightLayerPaints, lightLayerWatch, overlayPaints, overlayShown, sunLayerWeights } from "./light-layers";
 
 const st = (state: string, attributes: Record<string, unknown> = {}) => ({ state, attributes });
@@ -127,5 +128,34 @@ describe("layer state", () => {
     expect(entityLayerGain(moon, { states: { "sun.sun": st("below_horizon", { brightness: 10 }) } } as never)).toEqual([0.6, 0.6, 0.6]);
     expect(entityLayerGain(moon, { states: { "sun.sun": st("above_horizon") } } as never)).toBeUndefined();
     expect(entityLayerGain({ ...moon, state: ["a", "below_horizon"] }, { states: { "sun.sun": st("below_horizon") } } as never)).toEqual([0.6, 0.6, 0.6]);
+  });
+});
+
+describe("moon layers", () => {
+  const loc = { latitude: 32.7, longitude: -117.1 };
+  const night = { states: { "sun.sun": st("below_horizon", { elevation: -30, azimuth: 0 }) } } as never;
+  const layer = { lightLayers: [{ image: "moon.jpg", sun: "moon" as const, intensity: 2 }] };
+
+  it("follows the card's own moon: height, phase, dark — scaled to a full moon high up", () => {
+    // Find an hour in December 2026 with the moon up over San Diego.
+    let t = Date.UTC(2026, 11, 1);
+    let m: ReturnType<typeof moonlightOf>;
+    for (let h = 0; h < 24 * 31; h++, t += 3600_000) {
+      m = moonlightOf({}, t, loc, -30);
+      if (m && m.strength > 0.1) break;
+    }
+    expect(m!).toBeDefined();
+    const out = lightLayerPaints(layer, {}, night, { time: t, location: loc });
+    expect(out[0].gain[0]).toBeCloseTo((m!.strength / MOON_STRENGTH) * 2, 5);
+  });
+
+  it("no moonlight in daylight or without a location", () => {
+    const day = { states: { "sun.sun": st("above_horizon", { elevation: 30, azimuth: 180 }) } } as never;
+    expect(lightLayerPaints(layer, {}, day, { time: Date.UTC(2026, 11, 24, 8), location: loc })).toEqual([]);
+    expect(lightLayerPaints(layer, {}, night, { time: Date.UTC(2026, 11, 24, 8) })).toEqual([]);
+  });
+
+  it("a moon layer subscribes to sun.sun", () => {
+    expect(lightLayerWatch({ lightLayers: [{ image: "m", sun: "moon" }] }).sun).toBe(true);
   });
 });

@@ -14,7 +14,7 @@
  * result (floorplan-card.ts, right after the floor image).
  */
 import type { Floor, FloorLightLayer, FloorOverlay, FloorplanCardConfig, RenderHass } from "./types";
-import { cloudCover, liveSunAttribute, sunBearingOf, sunlightStrengthOf, sunThroughCloud } from "./render";
+import { cloudCover, liveSunAttribute, MOON_STRENGTH, moonlightOf, sunBearingOf, sunlightStrengthOf, sunThroughCloud } from "./render";
 
 /** What the card paints for one layer: the picture and its RGB gain. */
 export interface LightLayerPaint {
@@ -121,8 +121,10 @@ export function entityLayerGain(
 /** The layers to paint for this floor right now, bottom to top as configured. */
 export function lightLayerPaints(
   floor: Pick<Floor, "lightLayers">,
-  cfg: Pick<FloorplanCardConfig, "sunBearing" | "cloudCoverEntity">,
+  cfg: Pick<FloorplanCardConfig, "sunBearing" | "cloudCoverEntity" | "north">,
   hass: Pick<RenderHass, "states"> | undefined,
+  /** For `sun: "moon"`: the moment drawn (ms, replay-aware) and the instance's location. */
+  sky?: { time?: number; location?: { latitude?: unknown; longitude?: unknown } },
 ): LightLayerPaint[] {
   const layers = (floor.lightLayers ?? []).filter((l) => l && typeof l.image === "string" && l.image);
   if (!layers.length) return [];
@@ -132,11 +134,26 @@ export function lightLayerPaints(
   const sunIdx = layers.map((l, i) => (typeof l.sun === "number" && Number.isFinite(l.sun) ? i : -1)).filter((i) => i >= 0);
   const weights = sunLayerWeights(sunIdx.map((i) => layers[i].sun as number), sunBearingOf(cfg, sun?.azimuth));
   const sunWeight = new Map(sunIdx.map((i, k) => [i, weights[k]]));
+  // The moon's share (0..1): above the horizon, how full, how dark, how
+  // clear — the card's own moonlight maths (render.ts), without its strength
+  // cap, since the picture already holds a full moon's light.
+  let moonShare: number | undefined;
+  const moonShareOf = (): number => {
+    if (moonShare === undefined) {
+      const m = moonlightOf({ north: cfg.north }, sky?.time ?? Date.now(), sky?.location, sun?.elevation,
+        cloudCover(cfg.cloudCoverEntity, hass));
+      moonShare = m ? m.strength / MOON_STRENGTH : 0;
+    }
+    return moonShare;
+  };
   const out: LightLayerPaint[] = [];
   layers.forEach((l, i) => {
     let gain: [number, number, number] | undefined;
     if (l.entity) gain = entityLayerGain(l, hass);
-    else if (l.sun === "sky") {
+    else if (l.sun === "moon") {
+      const k = moonShareOf() * intensityOf(l);
+      gain = [k, k, k];
+    } else if (l.sun === "sky") {
       const k = strength * intensityOf(l);
       gain = [k, k, k];
     } else if (sunWeight.has(i)) {
@@ -172,13 +189,14 @@ export interface OverlayPaint {
 /** The overlays to draw for this floor right now, bottom to top as configured. */
 export function overlayPaints(
   floor: Pick<Floor, "overlays">,
-  cfg: Pick<FloorplanCardConfig, "sunBearing" | "cloudCoverEntity">,
+  cfg: Pick<FloorplanCardConfig, "sunBearing" | "cloudCoverEntity" | "north">,
   hass: Pick<RenderHass, "states"> | undefined,
+  sky?: { time?: number; location?: { latitude?: unknown; longitude?: unknown } },
 ): OverlayPaint[] {
   const out: OverlayPaint[] = [];
   for (const o of floor.overlays ?? []) {
     if (!overlayShown(o, hass)) continue;
-    out.push({ href: o.image, paints: lightLayerPaints({ lightLayers: o.lightLayers }, cfg, hass) });
+    out.push({ href: o.image, paints: lightLayerPaints({ lightLayers: o.lightLayers }, cfg, hass, sky) });
   }
   return out;
 }
@@ -194,7 +212,7 @@ export function lightLayerWatch(floor: Pick<Floor, "lightLayers" | "overlays">):
   }
   for (const l of all) {
     if (l?.entity) entities.push(l.entity);
-    if (l && (l.sun === "sky" || typeof l.sun === "number")) sun = true;
+    if (l && (l.sun === "sky" || l.sun === "moon" || typeof l.sun === "number")) sun = true;
   }
   return { entities, sun };
 }
