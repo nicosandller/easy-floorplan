@@ -180,13 +180,15 @@ export function overlayShown(o: FloorOverlay, hass: Pick<RenderHass, "states"> |
   return want.map((w) => String(w)).includes(st);
 }
 
-/** What the card draws for one shown overlay: the cut-out and the light on it. */
+/** What the card draws for one overlay: the cut-out, whether it shows now, and the light on it. */
 export interface OverlayPaint {
   href: string;
+  /** Its entity is in the state: drawn at full opacity. Hidden ones stay in the page at 0, so they can fade. */
+  shown: boolean;
   paints: LightLayerPaint[];
 }
 
-/** The overlays to draw for this floor right now, bottom to top as configured. */
+/** Every overlay of this floor, bottom to top as configured, with whether it shows right now. */
 export function overlayPaints(
   floor: Pick<Floor, "overlays">,
   cfg: Pick<FloorplanCardConfig, "sunBearing" | "cloudCoverEntity" | "north">,
@@ -195,8 +197,8 @@ export function overlayPaints(
 ): OverlayPaint[] {
   const out: OverlayPaint[] = [];
   for (const o of floor.overlays ?? []) {
-    if (!overlayShown(o, hass)) continue;
-    out.push({ href: o.image, paints: lightLayerPaints({ lightLayers: o.lightLayers }, cfg, hass, sky) });
+    if (!o || typeof o.image !== "string" || !o.image) continue;
+    out.push({ href: o.image, shown: overlayShown(o, hass), paints: lightLayerPaints({ lightLayers: o.lightLayers }, cfg, hass, sky) });
   }
   return out;
 }

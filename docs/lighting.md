@@ -362,7 +362,7 @@ lights rendered with the object in place, added on top and clipped to the cut-ou
 alpha. So a car is lit by the morning sun and the porch lamp exactly like the driveway
 around it, and when it leaves the plan shows the empty driveway from the floor's own
 layers. Overlays draw over the floor's light layers, in the order given, and need no
-entity (always shown) when you only want a fixed foreground piece.
+entity (always shown) when you only want a fixed foreground piece. They **fade** in and out over 0.6 s (off with reduced motion), and one that has just gone keeps its light until it has faded.
 
 In Blender, render the light groups a second time with the objects in place (a render
 border around them keeps it quick) and write an *Object Index* mask per object (ID Mask

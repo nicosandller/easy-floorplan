@@ -105,7 +105,11 @@ describe("overlays", () => {
   it("carries its own light, mixed like the floor's", () => {
     const hass = { states: { "person.car": st("home"), "light.porch": st("on", { brightness: 255 }) } } as never;
     const out = overlayPaints({ overlays: [{ ...car, lightLayers: [{ image: "car_porch.png", entity: "light.porch" }] }] }, {}, hass);
-    expect(out).toEqual([{ href: "car.png", paints: [{ href: "car_porch.png", gain: [1, 1, 1] }] }]);
+    expect(out).toEqual([{ href: "car.png", shown: true, paints: [{ href: "car_porch.png", gain: [1, 1, 1] }] }]);
+  });
+  it("lists hidden overlays too, marked not shown, so the card can fade them", () => {
+    const hass = { states: { "person.car": st("not_home") } } as never;
+    expect(overlayPaints({ overlays: [car, { image: "" }] }, {}, hass)).toEqual([{ href: "car.png", shown: false, paints: [] }]);
   });
   it("watches the overlay entity and its light entities", () => {
     const w = lightLayerWatch({ overlays: [{ ...car, lightLayers: [{ image: "a", entity: "light.porch" }, { image: "b", sun: 120 }] }] });

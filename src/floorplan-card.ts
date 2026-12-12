@@ -297,6 +297,9 @@ function floorMemoryKey(floors: readonly Floor[]): string {
   return floors.map((f) => f.id).join("|");
 }
 
+/** How long an overlay (Floor.overlays) takes to fade in or out. */
+const OVERLAY_FADE_MS = 600;
+
 @customElement("easy-floorplan-card")
 export class FloorplanCard extends LitElement {
   private readonly _furnitureModelCache = new FurnitureModelCache();
@@ -333,6 +336,9 @@ export class FloorplanCard extends LitElement {
     view?: AreaZoomTransform;
   };
   private _panFrame?: number;
+  /** Overlays shown on the last render, and when the others were hidden (for the fade). */
+  private _overlayShown = new Set<string>();
+  private _overlayHiddenAt = new Map<string, number>();
   /** Set as a drag ends, so the click the browser sends after it reaches nothing underneath. */
   private _swallowClick = false;
   private _wheelView?: AreaZoomTransform;
@@ -3183,6 +3189,24 @@ export class FloorplanCard extends LitElement {
               // car is lit like the driveway around it — see light-layers.ts.
               const ovs = overlayPaints(active, c, renderHass, { time: replayState.enabled ? replayState.currentTime * 1000 : Date.now(), location: this.hass?.config });
               if (!ovs.length) return nothing;
+              // Fade (OVERLAY_FADE_MS): a hidden overlay stays in the page at
+              // opacity 0 so showing it again is a transition, and one that
+              // just went keeps its light until it has faded out.
+              const now = Date.now();
+              const fading = ovs.map((o, k) => {
+                const key = `${active.id}|${k}|${o.href}`;
+                if (o.shown) {
+                  this._overlayShown.add(key);
+                  this._overlayHiddenAt.delete(key);
+                  return false;
+                }
+                if (this._overlayShown.delete(key)) {
+                  this._overlayHiddenAt.set(key, now);
+                  setTimeout(() => this.requestUpdate(), OVERLAY_FADE_MS + 50);
+                }
+                const at = this._overlayHiddenAt.get(key);
+                return at !== undefined && now - at < OVERLAY_FADE_MS;
+              });
               const fit = imageFitRatio(active.imageFit);
               return svg`<g class="fp-overlays">
                 ${ovs.map((o, k) => {
@@ -3190,9 +3214,9 @@ export class FloorplanCard extends LitElement {
                   return svg`<mask id=${mid} maskUnits="userSpaceOnUse" x="0" y="0" width=${c.width} height=${c.height} style="mask-type: alpha">
                       <image href=${o.href} x="0" y="0" width=${c.width} height=${c.height} preserveAspectRatio=${fit} />
                     </mask>
-                    <g class="fp-overlay" mask=${`url(#${mid})`} style="isolation: isolate">
+                    <g class="fp-overlay ${o.shown ? "shown" : ""}" mask=${`url(#${mid})`} style="isolation: isolate">
                       <image href=${o.href} x="0" y="0" width=${c.width} height=${c.height} preserveAspectRatio=${fit} />
-                      ${o.paints.map((p, i) => {
+                      ${(o.shown || fading[k] ? o.paints : []).map((p, i) => {
                         const fid = `${mid}-ll-${i}`;
                         return svg`<filter id=${fid} color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=${gainMatrix(p.gain)} /></filter>
                           <image href=${p.href} x="0" y="0" width=${c.width} height=${c.height} preserveAspectRatio=${fit}
@@ -3922,6 +3946,12 @@ export class FloorplanCard extends LitElement {
     }
     /* Free zoom (issue #446). The gesture is claimed only while there is
        something to pan: an unzoomed plan keeps the page's own touch scrolling. */
+    /* Overlays (Floor.overlays) fade in and out rather than snapping. */
+    .fp-overlay { opacity: 0; transition: opacity 0.6s ease; }
+    .fp-overlay.shown { opacity: 1; }
+    @media (prefers-reduced-motion: reduce) {
+      .fp-overlay { transition: none; }
+    }
     .plan.pannable {
       touch-action: none;
       user-select: none;

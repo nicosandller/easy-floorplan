@@ -51,7 +51,8 @@ async function mount(hass: FloorplanCard["hass"]) {
   return {
     card,
     layers: () => [...root.querySelectorAll<SVGImageElement>(".fp-light-layer")].map((i) => i.getAttribute("href")),
-    overlay: () => root.querySelector<SVGGElement>(".fp-overlay"),
+    overlay: () => root.querySelector<SVGGElement>(".fp-overlay.shown"),
+    anyOverlay: () => root.querySelector<SVGGElement>(".fp-overlay"),
     root,
   };
 }
@@ -81,7 +82,10 @@ describe("light layers", () => {
 describe("overlays", () => {
   it("show the cut-out while the entity is in the state, masked by its own alpha, lit by its own layers", async () => {
     const t = await mount(hassWith("on", "not_home"));
+    // Hidden but in the page, at opacity 0 and without its light, ready to fade in.
     expect(t.overlay()).toBeNull();
+    expect(getComputedStyle(t.anyOverlay()!).opacity).toBe("0");
+    expect(t.anyOverlay()!.querySelectorAll("image")).toHaveLength(1);
     t.card.hass = hassWith("on", "home");
     await t.card.updateComplete;
     const g = t.overlay()!;
@@ -95,5 +99,18 @@ describe("overlays", () => {
     // Drawn above the floor's own light, so the car covers the driveway's light.
     const all = [...t.root.querySelectorAll(".fp-light-layers, .fp-overlays")].map((e) => e.getAttribute("class"));
     expect(all).toEqual(["fp-light-layers", "fp-overlays"]);
+  });
+
+  it("fades out: a just-hidden overlay keeps its light while it fades, then drops it", async () => {
+    const t = await mount(hassWith("on", "home"));
+    t.card.hass = hassWith("on", "not_home");
+    await t.card.updateComplete;
+    const g = t.anyOverlay()!;
+    expect(g.classList.contains("shown")).toBe(false);
+    expect(getComputedStyle(g).transitionDuration).toBe("0.6s");
+    expect(g.querySelectorAll("image")).toHaveLength(2);
+    await new Promise((r) => setTimeout(r, 750));
+    await t.card.updateComplete;
+    expect(t.anyOverlay()!.querySelectorAll("image")).toHaveLength(1);
   });
 });
