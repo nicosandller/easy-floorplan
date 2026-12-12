@@ -112,3 +112,27 @@ export function wheelZoomFactor(deltaY: number, deltaMode = 0): number {
   const f = Math.exp(-px * 0.004);
   return Math.min(ZOOM_STEP, Math.max(1 / ZOOM_STEP, f));
 }
+
+/**
+ * Two-finger pinch on a touch screen: the view at the start of the pinch,
+ * zoomed by how far the fingers spread (`d1 / d0`) about where they first met
+ * (`m0`, fractions of the visible plan box), then moved by how far their
+ * midpoint travelled (`m1 - m0`), so the plan point under the fingers stays
+ * under them — the way a photo app behaves. Computed from the start every
+ * move rather than accumulated, so float drift cannot creep in.
+ */
+export function pinchView(
+  from: AreaZoomTransform,
+  d0: number,
+  d1: number,
+  m0: { fx: number; fy: number },
+  m1: { fx: number; fy: number },
+  max = MAX_PLAN_ZOOM
+): AreaZoomTransform {
+  if (!(d0 > 0) || !(d1 > 0) || ![m0.fx, m0.fy, m1.fx, m1.fy].every(Number.isFinite)) return clampView(from, max);
+  const z = zoomAt(from, d1 / d0, m0.fx, m0.fy, max);
+  return clampView(
+    { scale: z.scale, txPercent: z.txPercent + (m1.fx - m0.fx) * 100, tyPercent: z.tyPercent + (m1.fy - m0.fy) * 100 },
+    max
+  );
+}
