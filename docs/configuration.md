@@ -358,6 +358,35 @@ reading falls back to the icon when absent or null. Automatic selection may
 choose another numeric reading. A `brightness` attribute from another entity
 domain stays raw.
 
+### Follow a room
+
+`follow` moves a device to whichever room an entity names: a room-presence sensor
+(Bermuda, ESPresense, a vacuum's "current room") whose state is a room's name. With a
+person and `badgeContent: picture`, their photo floats in the room they are in and glides
+to the next one as they move.
+
+```yaml
+items:
+  - id: florian
+    entity: person.florian
+    badgeContent: picture
+    follow:
+      entity: sensor.bermuda_florian_phone_area   # state: "Kitchen", "Guest Room", …
+      at:                                          # optional: exact spot for a state
+        Garage: { x: 210, 'y': 160 }
+      spacing: 44                                  # gap when several share a room
+    visibility:
+      - { condition: state, entity: person.florian, state: home }
+```
+
+- The device sits at the label point of the [area](#area) whose `name` (or `id`) matches the
+  state, ignoring case, or at the `at` position given for that state. `x` / `y` are not used
+  while it follows.
+- A state that names no room (`unknown`, `not_home`, a room this plan doesn't have) hides
+  the device. Add a `visibility` condition to show it only while the person is home.
+- Devices in the same room line up side by side around its point, in list order.
+- It glides between rooms (1.2 s, off with reduced motion).
+
 ### Cast light
 
 Set `glow: true` on a light and it pools its own color and brightness onto the plan,
