@@ -2039,6 +2039,12 @@ export interface FloorLightLayer {
   image: string;
   /** Entity whose state, brightness and colour drive this layer. */
   entity?: string;
+  /**
+   * Show the layer while `entity` is in this state (or any of a list)
+   * instead of `on`, at its intensity — e.g. moonlight with
+   * `entity: sun.sun, state: below_horizon`.
+   */
+  state?: string | string[];
   /** Sun direction this picture was rendered for, or `"sky"` for daylight. */
   sun?: number | "sky";
   /**

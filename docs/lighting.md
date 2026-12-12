@@ -321,6 +321,7 @@ renderer's shadows, bounce light and the way light stops at a wall all stay exac
 | --- | --- |
 | `image` | URL of the light-only picture. |
 | `entity` | The layer shows while this entity is `on`, scaled by its `brightness` and tinted by its `rgb_color` (normalised, so a dimmed red bulb is red and dim). Works for switches too (full strength). |
+| `state` | With `entity`: show while the entity is in this state (or any of a list) instead of `on`, at `intensity`, e.g. moonlight with `entity: sun.sun`, `state: below_horizon`. |
 | `tint` | `false` keeps an entity layer white whatever colour the bulb reports. |
 | `sun` | A compass bearing (0 = north, 90 = east): a picture of the sun shining from there. The two pictures either side of the real sun share the weight, so the light slides from the morning picture to the afternoon one. `"sky"` is the diffuse daylight through the windows. |
 | `intensity` | Multiplier, default 1. Above 1 brightens. |

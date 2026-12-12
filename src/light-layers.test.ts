@@ -120,3 +120,12 @@ describe("constant layers", () => {
     ]);
   });
 });
+
+describe("layer state", () => {
+  it("shows while the entity is in the given state, at its intensity", () => {
+    const moon = { image: "moon.jpg", entity: "sun.sun", state: "below_horizon", intensity: 0.6 };
+    expect(entityLayerGain(moon, { states: { "sun.sun": st("below_horizon", { brightness: 10 }) } } as never)).toEqual([0.6, 0.6, 0.6]);
+    expect(entityLayerGain(moon, { states: { "sun.sun": st("above_horizon") } } as never)).toBeUndefined();
+    expect(entityLayerGain({ ...moon, state: ["a", "below_horizon"] }, { states: { "sun.sun": st("below_horizon") } } as never)).toEqual([0.6, 0.6, 0.6]);
+  });
+});

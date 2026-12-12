@@ -89,7 +89,17 @@ export function entityLayerGain(
 ): [number, number, number] | undefined {
   if (!layer.entity) return undefined;
   const st = hass?.states[layer.entity];
-  if (!st || st.state !== "on") return undefined;
+  if (!st) return undefined;
+  if (layer.state !== undefined) {
+    // A state other than on (moonlight while sun.sun is below_horizon, a
+    // garland while a season helper reads "christmas"): a plain switch at the
+    // layer's intensity, no brightness or colour.
+    const want = Array.isArray(layer.state) ? layer.state : [layer.state];
+    if (!want.map((w) => String(w)).includes(st.state)) return undefined;
+    const k = intensityOf(layer);
+    return [k, k, k];
+  }
+  if (st.state !== "on") return undefined;
   const a = (st.attributes ?? {}) as { brightness?: unknown; rgb_color?: unknown };
   const bri = liveSunAttribute(a.brightness);
   const level = bri === undefined ? 1 : Math.max(0, Math.min(255, bri)) / 255;
