@@ -2017,6 +2017,62 @@ export const FURNITURE_COLOR = "var(--fp-skin-furniture, #9e9e9e)";
  * A single floor/level. Each floor owns its own set of elements. The canvas
  * size, grid and background are shared across floors (config-level).
  */
+/**
+ * One rendered light picture over a floor image (see {@link Floor.lightLayers}).
+ *
+ * The picture holds only light — black where this light does not reach — and
+ * is **added** to what is below it (`mix-blend-mode: plus-lighter`), so any
+ * number of lights stack the way real light does.
+ *
+ * - With `entity`: shown while the entity is on, at its brightness, tinted to
+ *   its colour (a light's `rgb_color`; plain white for a switch or a light
+ *   that reports none). Render the light white and let the card colour it.
+ * - With `sun` as a bearing (0 = north, 90 = east): one of several pictures of
+ *   the sun from different directions. The card blends the two nearest the
+ *   real sun's bearing and fades them with its height and the clouds, the way
+ *   the plan's own sunlight does.
+ * - With `sun: "sky"`: diffuse daylight through the windows; follows the
+ *   sun's height only.
+ */
+export interface FloorLightLayer {
+  /** URL of the light picture, same size and framing as the floor image. */
+  image: string;
+  /** Entity whose state, brightness and colour drive this layer. */
+  entity?: string;
+  /** Sun direction this picture was rendered for, or `"sky"` for daylight. */
+  sun?: number | "sky";
+  /**
+   * Strength multiplier, default 1. Above 1 brightens a faint render. A layer
+   * with neither `entity` nor `sun` is always on at this strength (a faint
+   * fill for a windowless room).
+   */
+  intensity?: number;
+  /** Colour the light from the entity (`rgb_color`). Default true. */
+  tint?: boolean;
+}
+
+/**
+ * A picture of something that comes and goes over a rendered floor image
+ * (see {@link Floor.overlays}): a car on the driveway, a door drawn open.
+ *
+ * `image` is a cut-out (PNG with transparency) taken from the same render as
+ * the floor image, so it lands exactly where the object stands. It shows
+ * while `entity` is in `state` (default `on`; a list means any of them) and
+ * always when no entity is given. Its own `lightLayers` (renders of the same
+ * lights with the object in place) light it, clipped to the cut-out, so the
+ * object is lit by the sun and lamps the way the scene around it is.
+ */
+export interface FloorOverlay {
+  /** Cut-out picture (with alpha), same size and framing as the floor image. */
+  image: string;
+  /** Entity that shows or hides the overlay. */
+  entity?: string;
+  /** State(s) in which it shows. Default `on`. */
+  state?: string | string[];
+  /** The light that falls on the object, as for the floor. */
+  lightLayers?: FloorLightLayer[];
+}
+
 export interface Floor {
   id: string;
   name: string;
@@ -2094,6 +2150,21 @@ export interface Floor {
    * back round, so coloured marks keep roughly their colour.
    */
   imageInvertDark?: boolean;
+  /**
+   * Rendered light over the floor image: extra pictures, each holding only the
+   * light of one lamp or of the sun from one direction, added on top of
+   * `image` while that light is on. Made for photo-like plans rendered from a
+   * 3D model (one render pass per light): the light already knows the walls,
+   * so it falls through doorways and windows and stops where a wall stands.
+   * See {@link FloorLightLayer} and docs/lighting.md.
+   */
+  lightLayers?: FloorLightLayer[];
+  /**
+   * Pictures of things that come and go (a car, an open door), drawn over
+   * the light layers while their entity is in the given state.
+   * See {@link FloorOverlay} and docs/lighting.md.
+   */
+  overlays?: FloorOverlay[];
   walls: Wall[];
   openings: Opening[];
   items: FloorItem[];

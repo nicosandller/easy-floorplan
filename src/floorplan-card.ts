@@ -1,4 +1,5 @@
 import { windowPanes, paneOpening } from "./window-panes";
+import { gainMatrix, lightLayerPaints, overlayPaints } from "./light-layers";
 import { FurnitureModelCache } from "./furniture-model-cache";
 import { furnitureModelBounds, normalizeElevationFrom } from "./symbol-model";
 import { LitElement, html, css, svg, nothing, type TemplateResult, type PropertyValues } from "lit";
@@ -3159,6 +3160,47 @@ export class FloorplanCard extends LitElement {
                           opacity=${active.imageOpacity ?? 1}
                           style=${bgImage.filter ? `filter: ${bgImage.filter}` : nothing} />`
               : nothing}
+            ${(() => {
+              // Rendered light over the floor image (Floor.lightLayers): each
+              // picture is added (plus-lighter) at its lamp's brightness and
+              // colour, or the sun's — see light-layers.ts.
+              const paints = lightLayerPaints(active, c, renderHass);
+              if (!paints.length) return nothing;
+              return svg`<g class="fp-light-layers">
+                ${paints.map((p, i) => {
+                  const fid = `${this._wallMaskId}-ll-${i}`;
+                  return svg`<filter id=${fid} color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=${gainMatrix(p.gain)} /></filter>
+                    <image class="fp-light-layer" href=${p.href} x="0" y="0" width=${c.width} height=${c.height}
+                      preserveAspectRatio=${imageFitRatio(active.imageFit)}
+                      filter=${`url(#${fid})`} style="mix-blend-mode: plus-lighter" />`;
+                })}
+              </g>`;
+            })()}
+            ${(() => {
+              // Things that come and go (Floor.overlays): the cut-out with its
+              // own light added on top, clipped to the cut-out's alpha, so a
+              // car is lit like the driveway around it — see light-layers.ts.
+              const ovs = overlayPaints(active, c, renderHass);
+              if (!ovs.length) return nothing;
+              const fit = imageFitRatio(active.imageFit);
+              return svg`<g class="fp-overlays">
+                ${ovs.map((o, k) => {
+                  const mid = `${this._wallMaskId}-ov-${k}`;
+                  return svg`<mask id=${mid} maskUnits="userSpaceOnUse" x="0" y="0" width=${c.width} height=${c.height} style="mask-type: alpha">
+                      <image href=${o.href} x="0" y="0" width=${c.width} height=${c.height} preserveAspectRatio=${fit} />
+                    </mask>
+                    <g class="fp-overlay" mask=${`url(#${mid})`} style="isolation: isolate">
+                      <image href=${o.href} x="0" y="0" width=${c.width} height=${c.height} preserveAspectRatio=${fit} />
+                      ${o.paints.map((p, i) => {
+                        const fid = `${mid}-ll-${i}`;
+                        return svg`<filter id=${fid} color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=${gainMatrix(p.gain)} /></filter>
+                          <image href=${p.href} x="0" y="0" width=${c.width} height=${c.height} preserveAspectRatio=${fit}
+                            filter=${`url(#${fid})`} style="mix-blend-mode: plus-lighter" />`;
+                      })}
+                    </g>`;
+                })}
+              </g>`;
+            })()}
             ${active.areas?.map((a, areaIndex) => {
                 // Rooms answer gestures now (issue #181). The hit target is
                 // unconditional, as it always was — every room zooms — so only

@@ -1,3 +1,4 @@
+import { lightLayerWatch } from "./light-layers";
 import { windowPanes, paneOpening } from "./window-panes";
 import { rotationBasis } from "./rotation";
 import { svg, html, nothing, type SVGTemplateResult, type TemplateResult } from "lit";
@@ -199,6 +200,14 @@ export function collectWatchedEntities(c: FloorplanCardConfig): Set<string> {
   const cloud = cloudCoverEntityOf(c);
   if (cloud) ids.add(cloud);
   for (const f of getFloors(c)) {
+    // Rendered light layers: each lamp's picture follows its entity, and the
+    // sun pictures follow sun.sun — the same freeze trap as everything below.
+    const ll = lightLayerWatch(f);
+    for (const id of ll.entities) ids.add(id);
+    if (ll.sun) {
+      ids.add("sun.sun");
+      if (typeof c.cloudCoverEntity === "string" && c.cloudCoverEntity.trim()) ids.add(c.cloudCoverEntity.trim());
+    }
     for (const o of f.openings) {
       if (o.entity) ids.add(o.entity);
       for (const pane of windowPanes(o)) if (pane.entity) ids.add(pane.entity);
