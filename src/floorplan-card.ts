@@ -309,7 +309,10 @@ export class FloorplanCard extends LitElement {
   @state() private _activeFloorId?: string;
   /** View-state: which area (if any) the plan is zoomed in to. Never persisted. */
   @state() private _zoomedAreaId?: string;
-  /** Last `?floor=` value followed, so the switcher is not undone by a stale URL. */
+  /**
+   * Last `?floor=` value followed. It survives a reconnect, so neither a stale URL
+   * nor a re-layout undoes a floor picked from the switcher.
+   */
   private _urlFloor?: string | null;
   /**
    * View-state: a free zoom and pan (issue #446, `zoomControls`), overriding
@@ -1237,7 +1240,6 @@ export class FloorplanCard extends LitElement {
     this._fitResize = undefined;
     window.removeEventListener("location-changed", this._followUrlFloor);
     window.removeEventListener("popstate", this._followUrlFloor);
-    this._urlFloor = undefined;
     // Not connected any more, so this stops it.
     this._syncMoonClock();
     this._syncTimeClock();
