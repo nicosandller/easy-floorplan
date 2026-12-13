@@ -201,9 +201,11 @@ distorted anyway.
   capture of an Android TV / Fire TV media player, or album art) is stretched onto the
   parallelogram given by the screen's top-left, top-right and bottom-left corners on the
   canvas, and follows the entity as the picture changes. It shows in any state but `off`,
-  `standby`, `unavailable` and `unknown`, or only in the listed `states`. On a plan rendered
-  with an orthographic camera every flat rectangle is a parallelogram on the canvas, so
-  three corners place it exactly.
+  `standby`, `unavailable` and `unknown`, or only in the listed `states`. A capture that is entirely
+  black (a streaming app that blocks screen capture) is not drawn unless `showBlank: true`,
+  so a TV light layer (`flicker: true`) can stand in for it. On a plan rendered with an
+  orthographic camera every flat rectangle is a parallelogram on the canvas, so three
+  corners place it exactly.
 
   ```yaml
   screens:

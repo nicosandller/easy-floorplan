@@ -2087,6 +2087,12 @@ export interface FloorLightLayer {
   intensity?: number;
   /** Colour the light from the entity (`rgb_color`). Default true. */
   tint?: boolean;
+  /**
+   * Let the light pulse gently (a TV changing scenes, a fire): the layer's
+   * opacity wanders between about 65 % and 100 % of its strength. Off with
+   * reduced motion.
+   */
+  flicker?: boolean;
 }
 
 /**
@@ -2124,6 +2130,8 @@ export interface FloorScreen {
   states?: string[];
   /** 0–1, default 1. */
   opacity?: number;
+  /** Draw a capture that is entirely black (blocked by the app) too. Default false. */
+  showBlank?: boolean;
 }
 
 export interface Floor {

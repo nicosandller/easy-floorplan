@@ -335,6 +335,7 @@ renderer's shadows, bounce light and the way light stops at a wall all stay exac
 | `sun` | A compass bearing (0 = north, 90 = east): a picture of the sun shining from there. The two pictures either side of the real sun share the weight, so the light slides from the morning picture to the afternoon one. `"sky"` is the diffuse daylight through the windows. |
 | `sun: moon` | Moonlight: the picture of a full moon high up, scaled by the moon's real height, its phase (new moon: nothing), how dark it is (none until the sun is down) and the clouds, worked out from your instance's location exactly as [moonlight](#moonlight) does. |
 | `intensity` | Multiplier, default 1. Above 1 brightens. |
+| `flicker` | `true` lets the light pulse gently (opacity wandering between about 65 % and 100 %), like a TV changing scenes or a fire. Off with reduced motion. |
 
 - A layer with **neither `entity` nor `sun`** is always on at its `intensity` — e.g. the
   garage light's picture at `intensity: 0.08` as a faint fill, so a windowless room is

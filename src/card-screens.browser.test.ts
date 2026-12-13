@@ -23,20 +23,37 @@ const hass = (state: string, pic: string) => ({
 
 afterEach(() => { document.body.innerHTML = ""; });
 
+const dataUrl = (color: string) => {
+  const cv = document.createElement("canvas"); cv.width = 16; cv.height = 9;
+  const cx = cv.getContext("2d")!; cx.fillStyle = color; cx.fillRect(0, 0, 16, 9);
+  return cv.toDataURL("image/png");
+};
+const until = async (fn: () => boolean, card: FloorplanCard) => {
+  for (let i = 0; i < 50 && !fn(); i++) { await new Promise((r) => setTimeout(r, 20)); await card.updateComplete; }
+};
+
 describe("screens", () => {
-  it("draws the picture on the TV while on, swaps it when it changes, hides it when off", async () => {
+  it("draws a picture with content on the TV, skips a black one (blocked capture), hides it when off", async () => {
+    const live = dataUrl("#3366cc");
+    const black = dataUrl("#000000");
     const card = document.createElement("easy-floorplan-card") as FloorplanCard;
     card.setConfig(config());
-    card.hass = hass("playing", "/pic?cache=1");
+    card.hass = hass("playing", live);
     document.body.append(card);
     await card.updateComplete;
     const img = () => card.shadowRoot!.querySelector<SVGImageElement>(".fp-screen");
-    expect(img()!.getAttribute("href")).toBe("/pic?cache=1");
+    await until(() => !!img(), card);
+    expect(img()!.getAttribute("href")).toBe(live);
     expect(img()!.getAttribute("transform")).toBe("matrix(100 20 0 60 100 50)");
-    card.hass = hass("playing", "/pic?cache=2");
+    card.hass = hass("playing", black);
     await card.updateComplete;
-    expect(img()!.getAttribute("href")).toBe("/pic?cache=2");
-    card.hass = hass("off", "/pic?cache=2");
+    await new Promise((r) => setTimeout(r, 200));
+    await card.updateComplete;
+    expect(img()).toBeNull();
+    card.hass = hass("playing", live);
+    await until(() => !!img(), card);
+    expect(img()).not.toBeNull();
+    card.hass = hass("off", live);
     await card.updateComplete;
     expect(img()).toBeNull();
   });

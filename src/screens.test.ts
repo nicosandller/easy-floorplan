@@ -19,10 +19,18 @@ describe("screens", () => {
   });
   it("draws the entity picture, made absolute with hassUrl", () => {
     const out = screenPaints({ screens: [{ entity: "media_player.tv", corners, opacity: 0.8 }] }, hass("playing", "/api/media_player_proxy/media_player.tv?token=x"));
-    expect(out).toEqual([{ href: "http://ha/api/media_player_proxy/media_player.tv?token=x", matrix: "matrix(100 20 5 60 10 20)", opacity: 0.8 }]);
+    expect(out).toEqual([{ href: "http://ha/api/media_player_proxy/media_player.tv?token=x", showBlank: false, matrix: "matrix(100 20 5 60 10 20)", opacity: 0.8 }]);
   });
   it("draws nothing without a picture or with bad corners", () => {
     expect(screenPaints({ screens: [{ entity: "media_player.tv", corners }] }, hass("playing"))).toEqual([]);
     expect(screenPaints({ screens: [{ entity: "media_player.tv", corners: { ...corners, tr: { x: Number.NaN, y: 0 } } }] }, hass("playing", "/p"))).toEqual([]);
+  });
+});
+
+describe("screens: blank captures", () => {
+  it("passes showBlank through so the card can skip a black capture", () => {
+    const out = screenPaints({ screens: [{ entity: "media_player.tv", corners, showBlank: true }] }, hass("playing", "/p"));
+    expect(out[0].showBlank).toBe(true);
+    expect(screenPaints({ screens: [{ entity: "media_player.tv", corners }] }, hass("playing", "/p"))[0].showBlank).toBe(false);
   });
 });

@@ -14,6 +14,8 @@ const DARK = new Set(["off", "standby", "unavailable", "unknown", ""]);
 
 export interface ScreenPaint {
   href: string;
+  /** Draw it even if the picture is entirely black. */
+  showBlank: boolean;
   /** SVG matrix(a b c d e f) mapping the unit square onto the screen. */
   matrix: string;
   opacity: number;
@@ -53,7 +55,7 @@ export function screenPaints(
     // access token); hassUrl makes it absolute where the frontend is elsewhere.
     const href = pic.startsWith("/") && typeof hass?.hassUrl === "function" ? hass.hassUrl(pic) : pic;
     const o = Number(s.opacity);
-    out.push({ href, matrix, opacity: Number.isFinite(o) && o >= 0 && o <= 1 ? o : 1 });
+    out.push({ href, showBlank: s.showBlank === true, matrix, opacity: Number.isFinite(o) && o >= 0 && o <= 1 ? o : 1 });
   }
   return out;
 }

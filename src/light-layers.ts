@@ -21,6 +21,8 @@ export interface LightLayerPaint {
   href: string;
   /** Per-channel gain, 0 upward (above 1 brightens). All 0 is never returned. */
   gain: [number, number, number];
+  /** The layer pulses (FloorLightLayer.flicker). */
+  flicker?: boolean;
 }
 
 /** Below this a layer is not drawn at all (saves a composite per frame). */
@@ -176,7 +178,7 @@ export function lightLayerPaints(
       const k = intensityOf(l);
       gain = [k, k, k];
     }
-    if (gain && Math.max(...gain) >= MIN_GAIN) out.push({ href: l.image, gain });
+    if (gain && Math.max(...gain) >= MIN_GAIN) out.push(l.flicker ? { href: l.image, gain, flicker: true } : { href: l.image, gain });
   });
   return out;
 }
