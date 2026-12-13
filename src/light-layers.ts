@@ -90,6 +90,17 @@ export function entityLayerGain(
   if (!layer.entity) return undefined;
   const st = hass?.states[layer.entity];
   if (!st) return undefined;
+  if (Array.isArray(layer.range) && layer.range.length === 2) {
+    // A number drives it (a lux sensor in a room whose lamps are not smart):
+    // nothing at or below range[0], full at range[1], linear between.
+    const [lo, hi] = layer.range.map(Number);
+    const v = Number(st.state);
+    if (!Number.isFinite(v) || !Number.isFinite(lo) || !Number.isFinite(hi) || hi === lo) return undefined;
+    const t = Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
+    if (!(t > 0)) return undefined;
+    const k = t * intensityOf(layer);
+    return [k, k, k];
+  }
   if (layer.state !== undefined) {
     // A state other than on (moonlight while sun.sun is below_horizon, a
     // garland while a season helper reads "christmas"): a plain switch at the

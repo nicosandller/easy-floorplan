@@ -163,3 +163,14 @@ describe("moon layers", () => {
     expect(lightLayerWatch({ lightLayers: [{ image: "m", sun: "moon" }] }).sun).toBe(true);
   });
 });
+
+describe("layer range", () => {
+  it("a numeric sensor drives the layer linearly between range[0] and range[1]", () => {
+    const l = { image: "room.jpg", entity: "sensor.lux", range: [2, 22] as [number, number], intensity: 2 };
+    const g = (v: string) => entityLayerGain(l, { states: { "sensor.lux": st(v) } } as never);
+    expect(g("1")).toBeUndefined();
+    expect(g("12")).toEqual([1, 1, 1]);
+    expect(g("50")).toEqual([2, 2, 2]);
+    expect(g("unavailable")).toBeUndefined();
+  });
+});

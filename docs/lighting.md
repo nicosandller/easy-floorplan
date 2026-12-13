@@ -322,6 +322,7 @@ renderer's shadows, bounce light and the way light stops at a wall all stay exac
 | `image` | URL of the light-only picture. |
 | `entity` | The layer shows while this entity is `on`, scaled by its `brightness` and tinted by its `rgb_color` (normalised, so a dimmed red bulb is red and dim). Works for switches too (full strength). |
 | `state` | With `entity`: show while the entity is in this state (or any of a list) instead of `on`, at `intensity`, e.g. moonlight with `entity: sun.sun`, `state: below_horizon`. |
+| `range` | With a numeric `entity`: `[min, max]` — no light at or below `min`, full at `max`, linear between. For lamps that are not smart themselves but whose light a sensor sees, e.g. a room's lux sensor (feed it a template that reads 0 in daylight, since daylight is already the sun layers). |
 | `tint` | `false` keeps an entity layer white whatever colour the bulb reports. |
 | `sun` | A compass bearing (0 = north, 90 = east): a picture of the sun shining from there. The two pictures either side of the real sun share the weight, so the light slides from the morning picture to the afternoon one. `"sky"` is the diffuse daylight through the windows. |
 | `sun: moon` | Moonlight: the picture of a full moon high up, scaled by the moon's real height, its phase (new moon: nothing), how dark it is (none until the sun is down) and the clouds, worked out from your instance's location exactly as [moonlight](#moonlight) does. |

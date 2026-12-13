@@ -2046,6 +2046,12 @@ export interface FloorLightLayer {
    */
   state?: string | string[];
   /**
+   * With a numeric `entity` (e.g. a room's lux sensor): no light at or below
+   * `range[0]`, full at `range[1]`, linear between — for lamps that are not
+   * smart themselves but whose light a sensor sees.
+   */
+  range?: [number, number];
+  /**
    * Sun direction this picture was rendered for, `"sky"` for daylight, or
    * `"moon"` for moonlight: scaled by the moon's real height, phase, the dark
    * and the clouds, from the instance's location (as `moonlight` does).
