@@ -22,7 +22,7 @@ https://github.com/user-attachments/assets/ee1d5fb9-e40e-43af-a748-70698e2e455e
 
 - **Visual editor** — draw walls, doors, windows and furniture, or [trace an existing plan](docs/editor.md#tracing-over-an-existing-plan).
 - **Live devices** — control lights and switches, and watch doors, windows and covers move, with [badges](docs/elements.md#devices) for readings and [visibility conditions](docs/behavior.md#conditional-device-visibility).
-- **Lighting** — light from your lamps, day/night dimming, [sunlight](docs/lighting.md), moonlight and [ambient daylight](docs/ambient-daylight.md).
+- **Lighting** — light from your lamps, day/night dimming, [sunlight](docs/lighting.md), moonlight and [ambient daylight](docs/ambient-daylight.md), and [rendered light layers and overlays](docs/lighting.md#rendered-light-layers) for plans rendered from a 3D model.
 - **Rooms and presence** — zoom into [rooms](docs/elements.md#areas), show presence and [track positions](docs/elements.md#live-position-trackers).
 - **Multiple floors** — switch floors or [take the stairs](docs/behavior.md#stairs-that-change-floor), with [summary badges](docs/floor-summaries.md) per floor.
 - **2D and 3D** — the same plan flat or [raised](docs/appearance.md#3d-view), with [multipane windows and doors](docs/window-multipane.md), [roofs](docs/roofs.md) and a [whole-house view](docs/outdoor-3d-stacking.md).

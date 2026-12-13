@@ -1,4 +1,3 @@
-import { lightLayerWatch } from "./light-layers";
 import { windowPanes, paneOpening } from "./window-panes";
 import { rotationBasis } from "./rotation";
 import { svg, html, nothing, type SVGTemplateResult, type TemplateResult } from "lit";
@@ -7855,4 +7854,20 @@ export function snapToWall(
     }
   }
   return best;
+}
+
+/** The layer and overlay entities and whether any layer follows the sun (for the watch list). */
+export function lightLayerWatch(floor: Pick<Floor, "lightLayers" | "overlays">): { entities: string[]; sun: boolean } {
+  const entities: string[] = [];
+  let sun = false;
+  const all = [...(floor.lightLayers ?? [])];
+  for (const o of floor.overlays ?? []) {
+    if (o?.entity) entities.push(o.entity);
+    all.push(...(o?.lightLayers ?? []));
+  }
+  for (const l of all) {
+    if (l?.entity) entities.push(l.entity);
+    if (l && (l.sun === "sky" || l.sun === "moon" || typeof l.sun === "number")) sun = true;
+  }
+  return { entities, sun };
 }

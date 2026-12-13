@@ -82,10 +82,8 @@ describe("light layers", () => {
 describe("overlays", () => {
   it("show the cut-out while the entity is in the state, masked by its own alpha, lit by its own layers", async () => {
     const t = await mount(hassWith("on", "not_home"));
-    // Hidden but in the page, at opacity 0 and without its light, ready to fade in.
-    expect(t.overlay()).toBeNull();
-    expect(getComputedStyle(t.anyOverlay()!).opacity).toBe("0");
-    expect(t.anyOverlay()!.querySelectorAll("image")).toHaveLength(1);
+    // Never shown: not in the page at all, so nothing is downloaded.
+    expect(t.anyOverlay()).toBeNull();
     t.card.hass = hassWith("on", "home");
     await t.card.updateComplete;
     const g = t.overlay()!;
@@ -101,7 +99,7 @@ describe("overlays", () => {
     expect(all).toEqual(["fp-light-layers", "fp-overlays"]);
   });
 
-  it("fades out: a just-hidden overlay keeps its light while it fades, then drops it", async () => {
+  it("fades out: a just-hidden overlay keeps its light while it fades, then leaves the page", async () => {
     const t = await mount(hassWith("on", "home"));
     t.card.hass = hassWith("on", "not_home");
     await t.card.updateComplete;
@@ -111,6 +109,7 @@ describe("overlays", () => {
     expect(g.querySelectorAll("image")).toHaveLength(2);
     await new Promise((r) => setTimeout(r, 750));
     await t.card.updateComplete;
-    expect(t.anyOverlay()!.querySelectorAll("image")).toHaveLength(1);
+    // Its fade is over: gone from the page.
+    expect(t.anyOverlay()).toBeNull();
   });
 });

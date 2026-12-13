@@ -214,21 +214,9 @@ export function overlayPaints(
   return out;
 }
 
-/** The layer and overlay entities and whether any layer follows the sun (for the watch list). */
-export function lightLayerWatch(floor: Pick<Floor, "lightLayers" | "overlays">): { entities: string[]; sun: boolean } {
-  const entities: string[] = [];
-  let sun = false;
-  const all = [...(floor.lightLayers ?? [])];
-  for (const o of floor.overlays ?? []) {
-    if (o?.entity) entities.push(o.entity);
-    all.push(...(o?.lightLayers ?? []));
-  }
-  for (const l of all) {
-    if (l?.entity) entities.push(l.entity);
-    if (l && (l.sun === "sky" || l.sun === "moon" || typeof l.sun === "number")) sun = true;
-  }
-  return { entities, sun };
-}
+// The watch list lives in render.ts (it builds the card's whole watch list);
+// re-exported here so the light-layer API stays in one place.
+export { lightLayerWatch } from "./render";
 
 /** SVG colour matrix multiplying each channel by its gain. */
 export function gainMatrix(g: readonly [number, number, number]): string {

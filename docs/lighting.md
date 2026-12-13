@@ -336,6 +336,11 @@ renderer's shadows, bounce light and the way light stops at a wall all stay exac
   only. Past the last picture (night side) the nearest one takes all the weight; the
   height has faded it out by then anyway.
 - A layer weaker than 0.4% is not drawn at all.
+- A layer gives either `entity` or `sun`: with both, the entity drives it and `sun` is
+  ignored.
+- The layers need `mix-blend-mode: plus-lighter`. In a browser without it (some older
+  WebViews) they are skipped, so the plan shows its base `image` unlit rather than covered
+  by black pictures; overlays still show, without their light.
 - **Rendering them:** in Blender (Cycles), give each light its own *light group*, enable the
   light-group passes and write each `Combined_<group>` pass to its own file (denoise each
   one). Lights and sun lamps that are not in a group go to a `base` group: that render is
@@ -363,7 +368,7 @@ lights rendered with the object in place, added on top and clipped to the cut-ou
 alpha. So a car is lit by the morning sun and the porch lamp exactly like the driveway
 around it, and when it leaves the plan shows the empty driveway from the floor's own
 layers. Overlays draw over the floor's light layers, in the order given, and need no
-entity (always shown) when you only want a fixed foreground piece. They **fade** in and out over 0.6 s (off with reduced motion), and one that has just gone keeps its light until it has faded.
+entity (always shown) when you only want a fixed foreground piece. They **fade** in and out over 0.6 s (off with reduced motion; fading in needs a browser with `@starting-style`), and one that has just gone keeps its light until it has faded. An overlay that is not shown is not in the page at all, so its pictures are only downloaded once it first shows.
 
 In Blender, render the light groups a second time with the objects in place (a render
 border around them keeps it quick) and write an *Object Index* mask per object (ID Mask
