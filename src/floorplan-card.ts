@@ -1180,13 +1180,20 @@ export class FloorplanCard extends LitElement {
    * the browser leaves two-finger zoom to the card instead of zooming the page.
    */
   private _startPinch(plan: HTMLElement): void {
+    // A one-finger drag may already have moved the plan: the wrapper shows its
+    // view, but nothing is committed until the finger lifts. Commit it and
+    // start the pinch from there, or the first pinch move would jump back by
+    // the whole drag (and a pinch that never moves would leave the card's
+    // state behind what is on screen).
+    const dragged = this._pan?.dragging ? this._pan.view : undefined;
     if (this._pan) this._endPan();
+    if (dragged) this._setViewZoom(dragged);
     const [[a, pa], [b, pb]] = [...this._touches.entries()];
     const r = plan.getBoundingClientRect();
     const d0 = Math.hypot(pb.x - pa.x, pb.y - pa.y);
     if (!(r.width > 0 && r.height > 0) || !(d0 > 0)) return;
     this._pinch = {
-      a, b, d0, from: this._shownZoom, plan, left: r.left, top: r.top, w: r.width, h: r.height,
+      a, b, d0, from: dragged ?? this._shownZoom, plan, left: r.left, top: r.top, w: r.width, h: r.height,
       m0: { fx: ((pa.x + pb.x) / 2 - r.left) / r.width, fy: ((pa.y + pb.y) / 2 - r.top) / r.height },
     };
     this._panning = true;
