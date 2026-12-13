@@ -1,6 +1,7 @@
 import { windowPanes, paneOpening } from "./window-panes";
 import { gainMatrix, lightLayerPaints, overlayPaints } from "./light-layers";
 import { followPositions } from "./follow-room";
+import { screenPaints } from "./screens";
 import { FurnitureModelCache } from "./furniture-model-cache";
 import { furnitureModelBounds, normalizeElevationFrom } from "./symbol-model";
 import { LitElement, html, css, svg, nothing, type TemplateResult, type PropertyValues } from "lit";
@@ -3405,6 +3406,14 @@ export class FloorplanCard extends LitElement {
                     </g>`;
                 })}
               </g>`;
+            })()}
+            ${(() => {
+              // Screens (Floor.screens): a media player's picture on a TV,
+              // mapped onto its parallelogram — see screens.ts.
+              const scr = screenPaints(active, this.hass as never);
+              if (!scr.length) return nothing;
+              return svg`<g class="fp-screens">${scr.map((p) => svg`<image class="fp-screen" href=${p.href} x="0" y="0" width="1" height="1"
+                  preserveAspectRatio="none" transform=${p.matrix} opacity=${p.opacity} />`)}</g>`;
             })()}
             ${active.areas?.map((a, areaIndex) => {
                 // Rooms answer gestures now (issue #181). The hit target is

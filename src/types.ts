@@ -2111,6 +2111,21 @@ export interface FloorOverlay {
   lightLayers?: FloorLightLayer[];
 }
 
+/**
+ * A media player's picture shown on a TV in the plan (see {@link Floor.screens}).
+ * `corners` are the screen's top-left, top-right and bottom-left corners on the
+ * canvas; the picture is stretched onto that parallelogram.
+ */
+export interface FloorScreen {
+  /** Entity whose `entity_picture` is shown (e.g. an Android TV media player with screen capture). */
+  entity: string;
+  corners: { tl: { x: number; y: number }; tr: { x: number; y: number }; bl: { x: number; y: number } };
+  /** States in which it shows. Default: any state but off, standby, unavailable or unknown. */
+  states?: string[];
+  /** 0–1, default 1. */
+  opacity?: number;
+}
+
 export interface Floor {
   id: string;
   name: string;
@@ -2129,6 +2144,11 @@ export interface Floor {
    * plan the same light is aimed by the bearing alone.
    */
   sectionFacing?: number;
+  /**
+   * TVs that show a media player's picture (a screen capture, album art).
+   * See {@link FloorScreen} and docs/configuration.md.
+   */
+  screens?: FloorScreen[];
   /**
    * Explicit level number for 3D stacking (0 for ground floor, 1 for 1st floor, -1 for basement).
    * When omitted, defaults to Home Assistant's floor level or its relative order in the floor list.
