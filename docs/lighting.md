@@ -313,6 +313,14 @@ floors:
       - { image: /local/plan/garage.jpg, entity: light.garage, intensity: 1.3 }
 ```
 
+| All lights off | A dimmed red lamp, the ceiling light and the pendants |
+| --- | --- |
+| ![The base render: the plan with every light off, at night.](img/light-layers-1-base.jpg) | ![Lamp layers added: a red floor lamp at half brightness, the ceiling light and kitchen pendants, each lighting only its own corner.](img/light-layers-2-lamps.jpg) |
+
+| Afternoon sun | An overlay shown (the car is home) |
+| --- | --- |
+| ![Sun layers: the afternoon sun falling through the windows onto the floor.](img/light-layers-3-sun.jpg) | ![The same afternoon with the car overlay shown in the carport.](img/light-layers-4-overlay.jpg) |
+
 Each layer holds **only light** — black wherever that light does not reach — and is the
 same size and camera as `image`. The card adds it on top (`plus-lighter`), so the
 renderer's shadows, bounce light and the way light stops at a wall all stay exactly right.
