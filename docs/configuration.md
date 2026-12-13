@@ -379,6 +379,8 @@ items:
       - { condition: state, entity: person.florian, state: home }
 ```
 
+![Two people's photos following their room sensors: one moves from the living room to the kitchen and back, the other from the kitchen to the bedroom; two in the same room line up side by side.](img/follow-room.gif)
+
 - The device sits at the label point of the [area](#area) whose `name` (or `id`) matches the
   state, ignoring case, or at the `at` position given for that state. `x` / `y` are not used
   while it follows.
