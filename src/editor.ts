@@ -581,6 +581,7 @@ export class FloorplanCardEditor extends LitElement {
   /** Unique mask id so multiple editor instances don't collide. */
   private readonly _wallMaskId = `fp-edit-wall-mask-${FloorplanCardEditor._nextWallMaskId++}`;
 
+  @property({ type: Boolean, attribute: false }) public localDevicesOnly = false;
   @property({ attribute: false }) public hass?: HomeAssistant;
   /** Entity ids this plan displays; used to skip irrelevant hass updates. */
   private _watchedEntities: Set<string> = new Set();
@@ -3239,6 +3240,7 @@ export class FloorplanCardEditor extends LitElement {
 
   /** Add a floor that reuses the current floor's walls (fresh ids) and nothing else. */
   private _addFloor(): void {
+    if (this.localDevicesOnly) return;
     const walls = this._floor().walls.map((w) => ({ ...w, id: uid("wall") }));
     const n = (this._config.floors?.length ?? 1) + 1;
     const floor = makeFloor(`Floor ${n}`, walls);
@@ -5535,7 +5537,7 @@ export class FloorplanCardEditor extends LitElement {
             <ha-icon icon=${TOOL_META[this._tool].icon}></ha-icon>
             <select aria-label="Drawing tool" .value=${this._tool}
               @change=${(event: Event) => this._chooseTool((event.target as HTMLSelectElement).value as Tool)}>
-              ${TOOLS.map((tool) =>
+              ${(this.localDevicesOnly ? ["select"] as const : TOOLS).map((tool) =>
                 html`<option value=${tool}>${TOOL_META[tool].label}</option>`)}
             </select>
           </label>
@@ -5601,7 +5603,7 @@ export class FloorplanCardEditor extends LitElement {
         <div class="workspace">
           <!-- Tools — modes; exactly one is active at a time -->
           <nav class="tool-rail" aria-label="Drawing tools">
-            ${TOOLS.map(
+            ${(this.localDevicesOnly ? ["select"] as const : TOOLS).map(
               (t) => html`
                 <button
                   class=${this._tool === t ? "active" : ""}
@@ -5633,6 +5635,7 @@ export class FloorplanCardEditor extends LitElement {
               )}
             </select>
             <button
+              ?hidden=${this.localDevicesOnly}
               aria-label="Add floor"
               title="Add a floor (copies the current walls)"
               @click=${this._addFloor}
@@ -5640,6 +5643,7 @@ export class FloorplanCardEditor extends LitElement {
               +
             </button>
             <button
+              ?hidden=${this.localDevicesOnly}
               aria-label="Floor settings"
               title="Rename or delete this floor"
               aria-haspopup="true"
@@ -6529,6 +6533,7 @@ export class FloorplanCardEditor extends LitElement {
   }
 
   private _chooseTool(tool: Tool): void {
+    if (this.localDevicesOnly && tool !== "select") return;
     this._endTraceMode();
     this._tool = tool;
     this._mobileInspector = false;
@@ -6627,6 +6632,7 @@ export class FloorplanCardEditor extends LitElement {
    * name, category and the symbol's own keywords — "couch" finds the sofa.
    */
   private _renderAddMenu(): TemplateResult {
+    if (this.localDevicesOnly) return html`<div class="pop left add-pop"><button class="add-entry" @click=${() => { this._addItem("generic"); this._addMenuOpen = false; }}><ha-icon icon="mdi:lightbulb-outline"></ha-icon> Device</button></div>`;
     const close = () => {
       this._addMenuOpen = false;
       this._addQuery = "";
@@ -9751,6 +9757,7 @@ export class FloorplanCardEditor extends LitElement {
   // and forms stay in the Home Assistant theme, which is what makes the canvas
   // read as the plan rather than as more editor chrome.
   static styles = [
+    css`[hidden] { display: none !important; }`,
     skinTokens,
     css`
     /* generic inline cluster of related controls */

@@ -85,3 +85,5 @@ This step supports whole plans or a selected floor. Room filtering and automatic
 room framing remain a separate follow-up to #464. Local walls, furniture, symbols
 and other drawing geometry are rejected. Reference an original Easy Floorplan card,
 not another Area card; chained references are not supported.
+
+In the Area editor, only Select and Add Device are available. Change walls, openings, furniture and floors in the original card. Saved source choices remain selected when reopening the editor. For multi-floor sources local devices are always saved under `floors[].items`, even when only one floor is selected, so changing the floor filter does not move devices. Existing top-level devices with a selected floor are assigned to that floor when edited.

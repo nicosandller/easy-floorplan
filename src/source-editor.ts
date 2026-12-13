@@ -40,7 +40,20 @@ export function sourceEditorSave(raw: AreaFloorplanCardConfig, base: FloorplanCa
   });
   delete out.items;
   delete out.floors;
-  if (floors.length === 1 && !hiddenFloors.length) out.items = floors[0].items;
+  if (getFloors(base).length === 1) out.items = floors[0].items;
   else out.floors = [...hiddenFloors, ...floors] as Floor[];
+  return out;
+}
+
+/** Bind legacy top-level items before a source-floor selection changes. */
+export function bindLocalItemsToFloor<T extends AreaFloorplanCardConfig>(raw: T, base: import("./types").FloorplanCardConfig): T {
+  if (!raw.items?.length || getFloors(base).length <= 1 || !raw.source?.floor_id) return raw;
+  const out = structuredClone(raw);
+  const floors = out.floors ?? [];
+  const floor = floors.find(f => f.id === raw.source!.floor_id);
+  if (floor) floor.items = [...(floor.items ?? []), ...out.items!];
+  else floors.push({id:raw.source.floor_id, items:out.items!} as Floor);
+  out.floors = floors;
+  delete out.items;
   return out;
 }

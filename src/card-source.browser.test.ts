@@ -146,6 +146,13 @@ it("offers dashboard, view, card and floor dropdowns and saves local devices", a
  await vi.waitFor(()=>expect(editor.shadowRoot?.textContent).toContain("Annex"));
  await vi.waitFor(()=>expect((editor as any)._view).toBeDefined());
  const selects=editor.shadowRoot!.querySelectorAll("select");
+ expect([...selects].map(s=>s.value)).toEqual(["home","0","1",""]);
+ const child=(editor as any)._editor;
+ await child.updateComplete;
+ expect(child.shadowRoot.querySelectorAll(".tool-rail button")).toHaveLength(1);
+ expect(child.shadowRoot.querySelector('[aria-label="Add floor"]').hidden).toBe(true);
+ child._addMenuOpen=true; await child.updateComplete;
+ expect(child.shadowRoot.querySelector(".add-pop").textContent.trim()).toBe("Device");
  expect(selects[1].querySelector('option[value="0"]')?.textContent).toBe("Drawing");
  expect(selects[2].querySelector('option[value="1"]')?.textContent).toBe("Annex");
  const edited=structuredClone((editor as any)._view);
@@ -157,4 +164,29 @@ it("offers dashboard, view, card and floor dropdowns and saves local devices", a
  expect(saved.walls).toBeUndefined();
  selects[0].value="other"; selects[0].dispatchEvent(new Event("change"));
  expect(saved.source).toEqual({dashboard:"other",view:""});
+});
+
+it("reopens saved source selections and keeps devices on Upper when filtering floors", async () => {
+ const {hass}=host();
+ const floor=(id:string)=>({id,name:id,walls:[],openings:[],items:[],furniture:[],texts:[],trackers:[],areas:[]});
+ const drawing={...source(),floors:[floor("ground"),floor("upper")]};
+ hass.callWS=vi.fn(async (m:any)=>m.type==="lovelace/dashboards/list" ? [{url_path:"review-src",title:"Review"}] : {views:[{path:"two",cards:[source(),drawing]}]}) as any;
+ const editor=document.createElement("easy-floorplan-area-card-editor") as any;
+ editor.hass=hass;
+ editor.setConfig({type:"custom:easy-floorplan-area-card",source:{dashboard:"review-src",view:"two",card_index:1,floor_id:"upper"},items:[{id:"upper-local",kind:"sensor",entity:"sensor.test",x:40,y:40}]});
+ document.body.append(editor);
+ await vi.waitFor(()=>expect(editor._view).toBeDefined());
+ const select=(name:string)=>[...editor.shadowRoot.querySelectorAll("label")].find((l:any)=>l.textContent.startsWith(name)).querySelector("select") as HTMLSelectElement;
+ for(const [name,value] of [["Source dashboard","review-src"],["Source view","two"],["Source card","1"],["Source floor","upper"]]) expect(select(name).value).toBe(value);
+ let saved:any; editor.addEventListener("config-changed",(e:CustomEvent)=>saved=e.detail.config);
+ for(const value of ["","ground","upper"]) {
+  select("Source floor").value=value;select("Source floor").dispatchEvent(new Event("change"));
+  await vi.waitFor(()=>expect(editor._view).toBeDefined());
+  expect(saved.items).toBeUndefined();
+  expect(saved.floors.find((f:any)=>f.id==="upper").items[0].id).toBe("upper-local");
+  expect(editor._view.floors.find((f:any)=>f.id==="ground")?.items.some((i:any)=>i.id==="upper-local")??false).toBe(false);
+ }
+ const child=editor._editor;await child.updateComplete;
+ expect(child.shadowRoot.querySelectorAll(".tool-rail button")).toHaveLength(1);
+ expect(child.shadowRoot.querySelector('[aria-label="Add floor"]').hidden).toBe(true);
 });

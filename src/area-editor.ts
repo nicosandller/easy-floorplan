@@ -6,7 +6,7 @@ import { emptyConfig } from "./types";
 import type { AreaFloorplanCardConfig } from "./area-types";
 import { projectSourceForm, type SourceChoices } from "./area-editor-forms";
 import { loadFloorplanSource, sourceCards, type SourceDashboard } from "./floorplan-source";
-import { sourceEditorView, sourceEditorSave } from "./source-editor";
+import { bindLocalItemsToFloor, sourceEditorView, sourceEditorSave } from "./source-editor";
 
 function errorMessage(error: unknown): string {
   return error && typeof error === "object" && "message" in error ? String(error.message) : String(error);
@@ -32,6 +32,7 @@ export class AreaFloorplanCardEditor extends LitElement {
   static styles = css`:host{display:block}.source{padding:16px;border:1px solid var(--divider-color);border-radius:8px;margin-bottom:12px}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}label{display:flex;flex-direction:column;gap:4px}input,select{font:inherit;color:var(--primary-text-color);background:var(--card-background-color);padding:8px}small{color:var(--secondary-text-color)}`;
   constructor() {
     super();
+    this._editor.localDevicesOnly = true;
     this._editor.addEventListener("config-changed", e => this._saveCanvas(e as CustomEvent));
   }
   public setConfig(config: AreaFloorplanCardConfig): void {
@@ -86,6 +87,7 @@ export class AreaFloorplanCardEditor extends LitElement {
       const catalog = await loadFloorplanSource(this.hass, { type: raw.type, source: { ...raw.source, floor_id: undefined } });
       if (request !== this._request) return;
       this._catalog = catalog;
+      this._raw = bindLocalItemsToFloor(this._raw!, catalog);
       this._base = catalog;
       this._materialize();
     } catch (error) {
@@ -110,12 +112,13 @@ export class AreaFloorplanCardEditor extends LitElement {
     if (!this._raw || !this._base || !this._view) return;
     const edited = structuredClone(event.detail.config) as AreaFloorplanCardConfig;
     edited.type = this._raw.type;
-    this._raw = sourceEditorSave(this._raw, this._base, this._view, edited);
+    this._raw = sourceEditorSave(this._raw, this._catalog ?? this._base, this._view, edited);
     this._materialize();
     this._emit();
   }
   private _change(name: string, value: unknown): void {
     if (!this._raw) return;
+    if (this._catalog) this._raw = bindLocalItemsToFloor(this._raw, this._catalog);
     const form = projectSourceForm(this._raw, this._catalog, true, this._choices);
     this.setConfig({ ...this._raw, ...form.toPatch({ ...form.data, [name]: value }) });
     this._emit();
@@ -126,7 +129,7 @@ export class AreaFloorplanCardEditor extends LitElement {
     return html`<section class="source"><h3>Source floorplan</h3><div class="fields">${form.fields.map(field => {
       const selector = field.selector as {select?: {options: {value:string;label:string}[]}; number?: {min?:number}};
       return html`<label>${field.label}${selector.select
-        ? html`<select .value=${String(form.data[field.name] ?? "")} @change=${(e: Event) => this._change(field.name, (e.target as HTMLSelectElement).value)}>${selector.select.options.map(o => html`<option value=${o.value}>${o.label}</option>`)}</select>`
+        ? html`<select .value=${String(form.data[field.name] ?? "")} @change=${(e: Event) => this._change(field.name, (e.target as HTMLSelectElement).value)}>${selector.select.options.map(o => html`<option value=${o.value} ?selected=${o.value === String(form.data[field.name] ?? "")}>${o.label}</option>`)}</select>`
         : html`<input type=${selector.number ? "number" : "text"} min=${selector.number?.min ?? nothing} .value=${String(form.data[field.name] ?? "")} @change=${(e: Event) => {const value=(e.target as HTMLInputElement).value; this._change(field.name, selector.number && value !== "" ? Number(value) : value);}}>`}<small>${field.helper ?? ""}</small></label>`;
     })}</div><p>The shared drawing is read-only. Edit its geometry in the source card. Use the canvas below to add local devices and change this view’s appearance.</p>
     ${this._choicesLoading ? html`<p role="status">Loading dashboards and views…</p>` : nothing}

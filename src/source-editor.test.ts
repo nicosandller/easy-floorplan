@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sourceEditorView, sourceEditorSave } from "./source-editor";
+import { bindLocalItemsToFloor, sourceEditorView, sourceEditorSave } from "./source-editor";
 import { projectSourceForm } from "./area-editor-forms";
 import { composeFloorplanSource } from "./floorplan-source";
 import { emptyConfig, getFloors } from "./types";
@@ -44,4 +44,23 @@ describe("area editor ownership", () => {
     expect(form.toPatch(form.data).source).toEqual(c.source);
     expect(JSON.stringify(form.fields)).toContain("up (current)");
   });
+});
+
+it("keeps multi-floor local devices on their original floor when selection changes", () => {
+ const b = {type:"custom:easy-floorplan-card",width:500,height:300,floors:[
+ {id:"ground",name:"Ground",walls:[],openings:[],items:[],furniture:[],texts:[],trackers:[],areas:[]},
+ {id:"upper",name:"Upper",walls:[],openings:[],items:[],furniture:[],texts:[],trackers:[],areas:[]}]} as any;
+ const raw = {type:"custom:easy-floorplan-area-card",source:{view:"house",floor_id:"upper"},items:[{id:"local-upper",kind:"sensor",entity:"sensor.test",x:40,y:50}]} as any;
+ const normalized=bindLocalItemsToFloor(raw,b);
+ const view=sourceEditorView(b,normalized);
+ const saved=sourceEditorSave(normalized,b,view,view);
+ expect(saved.items).toBeUndefined();
+ expect(saved.floors!.find(f=>f.id==="upper")!.items[0].id).toBe("local-upper");
+ for (const floor_id of [undefined,"ground","upper"]) {
+  const changed={...saved,source:{...saved.source!,floor_id}};
+  const shown=sourceEditorView(b,changed);
+  expect(shown.floors!.find(f=>f.id==="ground")?.items ?? []).toEqual([]);
+  if(floor_id!=="ground") expect(shown.floors!.find(f=>f.id==="upper")!.items[0].id).toBe("local-upper");
+ }
+ expect(raw.items).toHaveLength(1);
 });
