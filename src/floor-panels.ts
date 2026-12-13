@@ -13,6 +13,7 @@ import type {
   FloorInfoPanel,
   RenderHass,
 } from "./types";
+import { isSensorOutage } from "./types";
 import { areaLabelPoint, entityNameText, pointInPolygon } from "./render";
 
 /**
@@ -44,7 +45,7 @@ export function resolvePanelMetrics(
   return panel.metrics.filter((m) => !!m.entity).map((m) => {
     const st = states[m.entity];
     const attrs = st?.attributes ?? {};
-    const unavailable = !st || st.state === "unavailable" || st.state === "unknown";
+    const unavailable = !st || isSensorOutage(st.state);
 
     const showLabels = panel.showLabels !== false;
     const label =
