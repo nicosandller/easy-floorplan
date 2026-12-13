@@ -740,7 +740,6 @@ export interface ItemReading {
  */
 export type LabelPosition = "below" | "left" | "right" | "above" | "auto";
 
-/** An entity icon placed on the plan. */
 /** See {@link FloorItem.follow}. */
 export interface FollowRoom {
   /** Entity whose state is the room's name (or a key of `at`). */
@@ -751,6 +750,7 @@ export interface FollowRoom {
   spacing?: number;
 }
 
+/** An entity icon placed on the plan. */
 export interface FloorItem {
   id: string;
   /** Badge height above the floor in canvas units; only affects isometric view. */

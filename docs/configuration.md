@@ -386,6 +386,13 @@ items:
   the device. Add a `visibility` condition to show it only while the person is home.
 - Devices in the same room line up side by side around its point, in list order.
 - It glides between rooms (1.2 s, off with reduced motion).
+- Only the rooms of the floor on screen are searched: a state naming a room on another
+  floor hides the device here. Add the device to each floor (with that floor's rooms or
+  `at` positions) to show it wherever it is.
+- Devices sharing a room use one gap, the `spacing` of the first of them.
+- What still uses the device's own `x` / `y`: its [cast light](#cast-light) glow, sun
+  dimming around it, and the room check of "only when zoomed". For a person's photo none of
+  these apply; for a lamp that follows a room, keep them in mind.
 
 ### Cast light
 

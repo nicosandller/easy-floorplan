@@ -52,3 +52,15 @@ describe("follow.at in YAML", () => {
     expect(() => validateYCoordinates(cfg as unknown as FloorplanCardConfig)).toThrow(/follow\.at\.Garage\.y/);
   });
 });
+
+describe("follow spacing", () => {
+  it("a room uses one gap (the first device's), so mixed spacings line up evenly", () => {
+    const a = person("a", "sensor.a", { spacing: 20 });
+    const b = person("b", "sensor.b", { spacing: 100 });
+    const c = person("c", "sensor.c");
+    const m = followPositions([a, b, c], areas, hass({ "sensor.a": "Kitchen", "sensor.b": "Kitchen", "sensor.c": "Kitchen" }));
+    expect(m.get(a)).toEqual({ x: 30, y: 50 });
+    expect(m.get(b)).toEqual({ x: 50, y: 50 });
+    expect(m.get(c)).toEqual({ x: 70, y: 50 });
+  });
+});

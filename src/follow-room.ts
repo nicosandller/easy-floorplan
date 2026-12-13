@@ -58,8 +58,11 @@ export function followPositions(
     groups.set(t.key, g);
   }
   for (const g of groups.values()) {
+    // One gap per room: the first device's spacing, so mixed spacings still
+    // line up evenly.
+    const first = g[0].item.follow?.spacing;
+    const gap = Number.isFinite(first) ? Number(first) : DEFAULT_FOLLOW_SPACING;
     g.forEach((m, i) => {
-      const gap = Number.isFinite(m.item.follow?.spacing) ? Number(m.item.follow!.spacing) : DEFAULT_FOLLOW_SPACING;
       out.set(m.item, { x: m.x + (i - (g.length - 1) / 2) * gap, y: m.y });
     });
   }
