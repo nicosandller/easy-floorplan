@@ -24,7 +24,7 @@ describe("area editor ownership", () => {
     expect(saved.walls).toBeUndefined();
     expect(b.items[0].x).toBe(10);
     edited.floors![0].items=[];
-    expect(sourceEditorSave(raw,b,before,edited).items).toEqual([]);
+    expect(sourceEditorSave(raw,b,before,edited).items).toBeUndefined();
   });
   it("selects a floor, adds local items, and rejects duplicate IDs and unknown floors", () => {
     const b=base(); b.floors=[...getFloors(b),{...getFloors(b)[0],id:"up",name:"Upstairs",items:[]}];
@@ -64,3 +64,17 @@ it("keeps multi-floor local devices on their original floor when selection chang
  }
  expect(raw.items).toHaveLength(1);
 });
+
+ it("omits empty local lists while retaining devices on hidden floors", () => {
+   const b = base();
+   b.floors = [{...getFloors(b)[0], id:"ground"}, {...getFloors(b)[0], id:"upper"}];
+   const raw = {...local(), items:undefined, source:{view:"house",floor_id:"ground"},
+     floors:[{id:"ground",items:[]},{id:"upper",items:local().items!}]} as AreaFloorplanCardConfig;
+   const view=sourceEditorView(b,raw);
+   const saved=sourceEditorSave(raw,b,view,view);
+   expect(saved.items).toBeUndefined();
+   expect(saved.floors).toEqual([raw.floors![1]]);
+   const empty={...raw,floors:[{id:"ground",items:[]},{id:"upper",items:[]}]} as unknown as AreaFloorplanCardConfig;
+   const emptyView=sourceEditorView(b,empty);
+   expect(sourceEditorSave(empty,b,emptyView,emptyView).floors).toBeUndefined();
+ });

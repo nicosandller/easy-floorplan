@@ -190,3 +190,35 @@ it("reopens saved source selections and keeps devices on Upper when filtering fl
  expect(child.shadowRoot.querySelectorAll(".tool-rail button")).toHaveLength(1);
  expect(child.shadowRoot.querySelector('[aria-label="Add floor"]').hidden).toBe(true);
 });
+
+it("keeps inherited inspectors read-only without losing local-device undo", async () => {
+ const {hass}=host();
+ hass.callWS=vi.fn(async (m:any)=>m.type==="lovelace/dashboards/list" ? [] : {views:[{path:"house",cards:[{...source(),furniture:[{id:"sofa",type:"sofa",x:200,y:100,w:100,h:50,angle:0}]}]}]}) as any;
+ const editor=document.createElement("easy-floorplan-area-card-editor") as any;
+ editor.hass=hass;editor.setConfig(local());document.body.append(editor);
+ await vi.waitFor(()=>expect(editor._view).toBeDefined());
+ const child=editor._editor;
+ const inheritedWalls=structuredClone(child._floor().walls);
+ editor.addEventListener("config-changed", (event:CustomEvent) => editor.setConfig(structuredClone(event.detail.config)));
+ child._addItem("generic");
+ await child.updateComplete;
+ const localId=child._selection[0].id;
+ const historyLength=child._history.length;
+ expect(historyLength).toBeGreaterThan(0);
+ for(const selection of [[{kind:"wall",id:"wall"}],[{kind:"furniture",id:"sofa"}],[{kind:"item",id:"inside"}], [{kind:"item",id:localId},{kind:"wall",id:"wall"}]]) {
+   child._selection=selection;await child.updateComplete;
+   expect(child.shadowRoot.querySelector(".inherited-note")?.textContent).toContain("source card");
+   for(const action of ["Unlock","Duplicate","Delete"]) expect(child.shadowRoot.querySelector(`[aria-label="${action}"]`)).toBeNull();
+   expect(child.shadowRoot.querySelector("#object-settings-page")).toBeNull();
+   child._deleteSelected();child._duplicate();child._setLocked(false);child._copy();child._paste();
+   expect(child._history).toHaveLength(historyLength);
+ }
+ child._selection=[{kind:"item",id:localId}];await child.updateComplete;
+ expect(child.shadowRoot.querySelector('[aria-label="Delete"]')).not.toBeNull();
+ child._setLocked(true);await child.updateComplete;
+ expect(child.shadowRoot.querySelector('[aria-label="Unlock"]')).not.toBeNull();
+ child._undo();child._undo();
+ expect(child._floor().items.some((i:any)=>i.id===localId)).toBe(false);
+ expect(child._floor().walls).toEqual(inheritedWalls);
+ expect(child._floor().furniture.some((f:any)=>f.id==="sofa")).toBe(true);
+});

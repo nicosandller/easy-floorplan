@@ -40,8 +40,12 @@ export function sourceEditorSave(raw: AreaFloorplanCardConfig, base: FloorplanCa
   });
   delete out.items;
   delete out.floors;
-  if (getFloors(base).length === 1) out.items = floors[0].items;
-  else out.floors = [...hiddenFloors, ...floors] as Floor[];
+  if (getFloors(base).length === 1) {
+    if (floors[0]?.items.length) out.items = floors[0].items;
+  } else {
+    const localFloors = [...hiddenFloors, ...floors].filter(f => f.items?.length);
+    if (localFloors.length) out.floors = localFloors as Floor[];
+  }
   return out;
 }
 

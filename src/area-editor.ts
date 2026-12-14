@@ -2,7 +2,7 @@ import { LitElement, html, css, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { FloorplanCardEditor } from "./editor";
 import type { FloorplanCardConfig, HomeAssistant } from "./types";
-import { emptyConfig } from "./types";
+import { emptyConfig, getFloors } from "./types";
 import type { AreaFloorplanCardConfig } from "./area-types";
 import { projectSourceForm, type SourceChoices } from "./area-editor-forms";
 import { loadFloorplanSource, sourceCards, type SourceDashboard } from "./floorplan-source";
@@ -36,6 +36,7 @@ export class AreaFloorplanCardEditor extends LitElement {
     this._editor.addEventListener("config-changed", e => this._saveCanvas(e as CustomEvent));
   }
   public setConfig(config: AreaFloorplanCardConfig): void {
+    if (JSON.stringify(config) === JSON.stringify(this._raw)) return;
     const sameSource = JSON.stringify(config.source) === JSON.stringify(this._raw?.source);
     this._raw = { ...structuredClone(config), type: "custom:easy-floorplan-area-card", source: config.source ?? { view: "" } };
     if (!sameSource) { ++this._request; this._base = undefined; this._catalog = undefined; this._view = undefined; this._error = undefined; this._loading = false; }
@@ -102,6 +103,7 @@ export class AreaFloorplanCardEditor extends LitElement {
     for (const key of ["walls", "openings", "items", "texts", "furniture", "trackers", "areas"] as const) {
       if (!config[key]?.length) delete config[key];
     }
+    this._editor.inheritedItemIds = new Set(getFloors(this._base).flatMap(f => f.items.map(i => i.id)));
     this._editor.setConfig(config);
   }
   private _emit(): void {
@@ -113,7 +115,8 @@ export class AreaFloorplanCardEditor extends LitElement {
     const edited = structuredClone(event.detail.config) as AreaFloorplanCardConfig;
     edited.type = this._raw.type;
     this._raw = sourceEditorSave(this._raw, this._catalog ?? this._base, this._view, edited);
-    this._materialize();
+    // Keep the child editor's own change in place so its undo history survives.
+    this._view = { ...this._view, ...edited, source: this._raw.source };
     this._emit();
   }
   private _change(name: string, value: unknown): void {

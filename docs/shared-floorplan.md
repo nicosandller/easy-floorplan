@@ -87,3 +87,5 @@ and other drawing geometry are rejected. Reference an original Easy Floorplan ca
 not another Area card; chained references are not supported.
 
 In the Area editor, only Select and Add Device are available. Change walls, openings, furniture and floors in the original card. Saved source choices remain selected when reopening the editor. For multi-floor sources local devices are always saved under `floors[].items`, even when only one floor is selected, so changing the floor filter does not move devices. Existing top-level devices with a selected floor are assigned to that floor when edited.
+
+Inherited elements are read-only in the Area inspector: editing fields, Unlock, Duplicate and Delete are hidden. Keyboard actions on inherited or mixed selections also leave the source and local undo history untouched. Local devices retain their normal editing controls. Saves omit empty local item lists and empty local floor entries.
