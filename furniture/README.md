@@ -215,8 +215,8 @@ to use the previous block at its usual wall-relative height. The canvas reserves
 space for visible models above low walls. Switching these options off preserves
 the saved cut height, and 2D rendering is unchanged.
 
-35 built-in symbols have detailed 3D models. `awning` and `curtain` keep the
-block fallback. Tables are 80 cm; the stairs model is 220 cm tall.
+All but two of the built-in symbols have detailed 3D models. `awning` and `curtain`
+keep the block fallback. Tables are 80 cm; the stairs model is 220 cm tall.
 Heights still use the plan coordinate scale directly; automatic vertical scaling
 when resizing a furniture footprint is not part of these controls.
 
