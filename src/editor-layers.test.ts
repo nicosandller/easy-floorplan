@@ -1,3 +1,4 @@
+// LAYERS > COMMIT2 > OPACITY
 import { describe, expect, it } from "vitest";
 import { elementsAtPoint, elementsInRect } from "./editor-geometry";
 import type { Floor } from "./types";

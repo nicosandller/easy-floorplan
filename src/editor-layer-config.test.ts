@@ -1,6 +1,63 @@
 import { describe, expect, it } from "vitest";
-import { cleanupLayerConfigurations, updateLayerConfigurations } from "./editor-layers";
+import { cleanupLayerConfigurations, layerGroupForId, normalizeLayerVisibility, resolveLayerVisibility, updateLayerConfigurations } from "./editor-layers";
+import { newPlanConfig } from "./types";
+describe("layer visibility configuration", () => {
+  it("initializes new plans with all four ghost groups", () => {
+    expect(newPlanConfig().editor?.layers_options?.visibility).toEqual({
+      structure: { opacity: 0.1, exclude: false },
+      devices: { opacity: 0.1, exclude: false },
+      objects: { opacity: 0.1, exclude: false },
+      annotations: { opacity: 0.1, exclude: false },
+    });
+  });
 
+  it("fills missing groups and properties while preserving supplied values", () => {
+    expect(normalizeLayerVisibility({
+      structure: { opacity: 0.65, exclude: true },
+      devices: { opacity: 0.8 },
+    })).toEqual({
+      structure: { opacity: 0.65, exclude: true },
+      devices: { opacity: 0.8, exclude: false },
+      objects: { opacity: 0.2, exclude: false },
+      annotations: { opacity: 0.2, exclude: false },
+    });
+  });
+
+  it("renders visible layers at full opacity and hidden layers at the stored group opacity", () => {
+    expect(resolveLayerVisibility({ opacity: 0.35 }, true, true)).toMatchObject({ opacity: 1, interactive: true });
+    expect(resolveLayerVisibility({ opacity: 0.35 }, false, true)).toMatchObject({ opacity: 0.35, interactive: false });
+    expect(resolveLayerVisibility({ opacity: 0.35 }, true, false)).toMatchObject({ opacity: 0.35, interactive: false });
+  });
+
+  it("keeps stored zero opacity while using 0.01 for effective rendering", () => {
+    const config = normalizeLayerVisibility({ objects: { opacity: 0 } });
+    expect(config.objects.opacity).toBe(0);
+    expect(resolveLayerVisibility(config.objects, false).opacity).toBe(0.01);
+  });
+
+  it("fills default settings when global visibility settings are absent", () => {
+    expect(normalizeLayerVisibility(undefined)).toEqual({
+      structure: { opacity: 0.2, exclude: false },
+      devices: { opacity: 0.2, exclude: false },
+      objects: { opacity: 0.2, exclude: false },
+      annotations: { opacity: 0.2, exclude: false },
+    });
+  });
+
+  it("applies group opacity consistently to child layer identifiers", () => {
+    const groups = normalizeLayerVisibility({ objects: { opacity: 0.4 } });
+    for (const child of ["furniture", "trackers"]) {
+      const parent = groups[layerGroupForId(child)];
+      expect(resolveLayerVisibility(parent, false, true).opacity).toBe(0.4);
+    }
+  });
+
+  it("uses exclusion only while hidden and opacity only when exclusion is disabled", () => {
+    expect(resolveLayerVisibility({ opacity: 0.9, exclude: true }, true)).toMatchObject({ rendered: true, interactive: true, opacity: 1 });
+    expect(resolveLayerVisibility({ opacity: 0.9, exclude: true }, false)).toMatchObject({ rendered: false, interactive: false, opacity: 0 });
+    expect(resolveLayerVisibility({ opacity: 0, exclude: false }, false)).toMatchObject({ rendered: true, interactive: false, opacity: 0.01, configuredOpacity: 0 });
+  });
+});
 describe("cleanupLayerConfigurations", () => {
   it("removes default values and entries while preserving non-default settings", () => {
     const layers = {

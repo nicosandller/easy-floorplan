@@ -157,6 +157,30 @@ export const editorWorkspaceStyles = css`
   .inspector-tabs button:hover { color: var(--editor-accent); background: transparent; }
   .layers-panel { padding: 16px; }
   .layers-panel h3 { margin: 0 0 16px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--editor-muted); }
+  .layers-panel [role="tabpanel"][hidden] { display: none; }
+  .layers-child-tabs { display: flex; gap: 8px; margin: -4px 0 16px; padding: 0 0 8px; border-bottom: 1px solid var(--editor-line); }
+  .layers-child-tabs button { padding: 6px 12px; border: 1px solid var(--editor-line); border-radius: 6px; background: transparent; color: var(--editor-muted); font-size: 13px; font-weight: 600; }
+  .layers-child-tabs button[aria-selected="true"] { color: var(--editor-accent); background: var(--editor-hover); border-color: color-mix(in srgb, var(--editor-accent) 40%, var(--editor-line)); }
+  .layers-child-tabs button:hover { color: var(--editor-accent); }
+  .layer-groups-help, .layer-options-help { margin: -4px 0 16px; color: var(--editor-muted); font-size: 12px; line-height: 1.5; }
+  .layer-options-list { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 10px; margin-bottom:15px; }
+  .layer-option { min-width: 0; box-sizing: border-box; padding: 12px; border: 1px solid var(--editor-line); border-radius: 8px; }
+  .layer-option-heading, .layer-opacity-row, .layer-exclude-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .layer-option-heading { color: var(--editor-ink); font-size: 13px; font-weight: 600; }
+  .layer-option-heading output { color: var(--editor-accent); font-variant-numeric: tabular-nums; }
+  .layer-opacity { display: block; width: 100%; margin: 12px 0; accent-color: var(--editor-accent); }
+  .layer-exclude-row { color: var(--editor-muted); font-size: 12px; }
+  .layer-opacity-row { min-height:40px; min-width: 0; }
+  .layer-opacity-row ha-slider { flex: 1 1 0; min-width: 0; }
+  .layer-opacity-value { flex: 0 0 auto; min-width: 42px; text-align: right; font-variant-numeric: tabular-nums; color: var(--secondary-text-color); font-size: 14px; }
+  .layer-legend {  display: flex; flex-direction: column; gap: 6px; padding: 12px 8px 4px; margin-top: 12px; border-top: 1px solid var(--divider-color); }
+  .layer-legend-item { display: flex; align-items: center; gap: 8px;  color: var(--secondary-text-color); font-size: 12px; }
+  .layer-legend-item ha-icon { --mdc-icon-size: 16px; flex-shrink: 0; }
+  .layer-switch { position: relative; flex: none; width: 40px; height: 24px; padding: 0; border: 0; border-radius: 12px; background: var(--editor-line); transition: background .15s ease; }
+  .layer-switch::after { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--editor-paper); content: ""; box-shadow: 0 1px 3px #0003; transition: transform .15s ease; }
+  .layer-switch[aria-checked="true"] { background: var(--editor-accent); }
+  .layer-switch[aria-checked="true"]::after { transform: translateX(16px); }
+  .layer-switch:focus-visible { outline: 2px solid var(--editor-accent); outline-offset: 2px; }
   .layer-group { margin: 0 0 14px; }
   .layer-group-heading, .layer-row { display: flex; align-items: center; min-height: 38px; gap: 6px; }
   .layer-group-heading { border-bottom: 1px solid var(--editor-line); }

@@ -37,76 +37,52 @@ Group overrides do not replace or reset the individual child-layer settings:
 
 The table below illustrates the visibility and lock icon states.
 
-<table style="width: 100%; max-width: 1500px; border-collapse: collapse;">
+<table>
   <thead>
     <tr>
-      <th style="text-align: left; vertical-align: middle;">Layer Property</th>
-      <th style="text-align: center; vertical-align: middle;">Inactive</th>
-      <th style="text-align: center; vertical-align: middle;">Active</th>
+      <th align="left">Layer Property</th>
+      <th align="center">Inactive</th>
+      <th align="center">Active</th>
     </tr>
   </thead>
   <tbody>
     <tr>
-      <td style="vertical-align: middle;">Visibility (Opacity)</td>
-      <td style="text-align: center; vertical-align: middle;">
-        <span style="display: inline-flex; align-items: center; gap: 6px;">
-          <picture>
-            <source media="(prefers-color-scheme: dark)" srcset="./img/editor-layers/dark/icons/eye-off-outline.svg">
-            <img src="./img/editor-layers/light/icons/eye-off-outline.svg" width="18" height="18" alt="">
-          </picture>
-          Hidden
-        </span>
+      <td>Visibility (Opacity)</td>
+      <td align="center">
+        <img src="./img/editor-layers/dark/icons/eye-off-outline.svg#gh-dark-mode-only" width="18" height="18" alt="">
+        <img src="./img/editor-layers/light/icons/eye-off-outline.svg#gh-light-mode-only" width="18" height="18" alt="">
+        Hidden
       </td>
-      <td style="text-align: center; vertical-align: middle;">
-        <span style="display: inline-flex; align-items: center; gap: 6px;">
-          <picture>
-            <source media="(prefers-color-scheme: dark)" srcset="./img/editor-layers/dark/icons/eye.svg">
-            <img src="./img/editor-layers/light/icons/eye.svg" width="18" height="18" alt="">
-          </picture>
-          Visible
-        </span>
+      <td align="center">
+        <img src="./img/editor-layers/dark/icons/eye.svg#gh-dark-mode-only" width="18" height="18" alt="">
+        <img src="./img/editor-layers/light/icons/eye.svg#gh-light-mode-only" width="18" height="18" alt="">
+        Visible
       </td>
     </tr>
     <tr>
-      <td style="vertical-align: middle;">Visibility (Exclude)</td>
-      <td style="text-align: center; vertical-align: middle;">
-        <span style="display: inline-flex; align-items: center; gap: 6px;">
-          <picture>
-            <source media="(prefers-color-scheme: dark)" srcset="./img/editor-layers/dark/icons/eye-remove-outline.svg">
-            <img src="./img/editor-layers/light/icons/eye-remove-outline.svg" width="18" height="18" alt="">
-          </picture>
-          Excluded
-        </span>
+      <td>Visibility (Exclude)</td>
+      <td align="center">
+        <img src="./img/editor-layers/dark/icons/eye-remove-outline.svg#gh-dark-mode-only" width="18" height="18" alt="">
+        <img src="./img/editor-layers/light/icons/eye-remove-outline.svg#gh-light-mode-only" width="18" height="18" alt="">
+        Excluded
       </td>
-      <td style="text-align: center; vertical-align: middle;">
-        <span style="display: inline-flex; align-items: center; gap: 6px;">
-          <picture>
-            <source media="(prefers-color-scheme: dark)" srcset="./img/editor-layers/dark/icons/eye-plus.svg">
-            <img src="./img/editor-layers/light/icons/eye-plus.svg" width="18" height="18" alt="">
-          </picture>
-          Included
-        </span>
+      <td align="center">
+        <img src="./img/editor-layers/dark/icons/eye-plus.svg#gh-dark-mode-only" width="18" height="18" alt="">
+        <img src="./img/editor-layers/light/icons/eye-plus.svg#gh-light-mode-only" width="18" height="18" alt="">
+        Included
       </td>
     </tr>
     <tr>
-      <td style="vertical-align: middle;">Lock</td>
-      <td style="text-align: center; vertical-align: middle;">
-        <span style="display: inline-flex; align-items: center; gap: 6px;">
-          <picture>
-            <source media="(prefers-color-scheme: dark)" srcset="./img/editor-layers/dark/icons/lock-open-variant-outline.svg">
-            <img src="./img/editor-layers/light/icons/lock-open-variant-outline.svg" width="18" height="18" alt="">
-          </picture>
-          Unlocked
-        </span>
+      <td>Lock</td>
+      <td align="center">
+        <img src="./img/editor-layers/dark/icons/lock-open-variant-outline.svg#gh-dark-mode-only" width="18" height="18" alt="">
+        <img src="./img/editor-layers/light/icons/lock-open-variant-outline.svg#gh-light-mode-only" width="18" height="18" alt="">
+        Unlocked
       </td>
-      <td style="text-align: center; vertical-align: middle;">
-        <span style="display: inline-flex; align-items: center; gap: 6px;">
-          <picture>
-            <source media="(prefers-color-scheme: dark)" srcset="./img/editor-layers/dark/icons/lock.svg">
-            <img src="./img/editor-layers/light/icons/lock.svg" width="18" height="18" alt="">
-          </picture>
-          Locked
-        </span>
+      <td align="center">
+        <img src="./img/editor-layers/dark/icons/lock.svg#gh-dark-mode-only" width="18" height="18" alt="">
+        <img src="./img/editor-layers/light/icons/lock.svg#gh-light-mode-only" width="18" height="18" alt="">
+        Locked
       </td>
     </tr>
   </tbody>
@@ -136,18 +112,7 @@ Use Layer Lock to temporarily exclude an entire category from canvas interaction
 
 The following screenshots illustrate how the **Layers** and **Options** panels organize floor-plan elements into thematic groups and layers. The example floor plan also demonstrates the available visibility and lock states, including combinations of individual layer settings and group overrides.
 
-<picture>
-  <source
-    media="(prefers-color-scheme: dark)"
-    srcset="./img/editor-layers/dark/editor-workspace-layers.png">
-  <img src="./img/editor-layers/light/editor-workspace-layers.png" height="600" width="auto">
-</picture>
-<picture>
-  <source
-    media="(prefers-color-scheme: dark)"
-    srcset="./img/editor-layers/dark/editor-workspace-layers-options.png">
-  <img src="./img/editor-layers/light/editor-workspace-layers-options.png" height="600" width="auto">
-</picture>
+<img src="img/editor-layers/dark/editor-workspace-layers.png#gh-dark-mode-only" alt="Editor Workspace Layers" height="600"><img src="img/editor-layers/light/editor-workspace-layers.png#gh-light-mode-only" alt="Editor Workspace Layers" height="600">&nbsp;<img src="img/editor-layers/dark/editor-workspace-layers-options.png#gh-dark-mode-only" alt="Editor Workspace Layers Options" height="600"><img src="img/editor-layers/light/editor-workspace-layers-options.png#gh-light-mode-only" alt="Editor Workspace Layers Options" height="600">
 
 ## Layer & Options Properties Storage
 

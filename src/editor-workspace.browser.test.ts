@@ -124,7 +124,6 @@ describe("responsive editor workspace", () => {
     expect(t.root.activeElement).toBe(layers);
     expect(t.el("#selection-panel").hidden).toBe(true);
     expect(t.el("#layers-panel").hidden).toBe(false);
-
     layers.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, composed: true }));
     await settle(t.editor);
     expect(t.el("#project-tab").getAttribute("aria-selected")).toBe("true");
