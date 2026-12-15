@@ -182,7 +182,6 @@ import {
   resolvePlanRotation,
   overlayAngle,
   textOverlayAngle,
-  normalizePlanRotation,
   subscribeOrientation,
   rotatedCanvasSize,
   floorSwitcherAnchor,
@@ -243,6 +242,7 @@ import {
   pinchScaled,
   PointerPair,
   sameView,
+  orbitAngle,
   wheelSample,
 } from "./plan-gestures";
 import type { SVGTemplateResult } from "lit";
@@ -305,6 +305,25 @@ const lastViewedFloor = new Map<string, string>();
 /** Canvas units between a hidden-icon piece and its keyboard focus ring (#362). */
 const FURNITURE_FOCUS_PAD = 3;
 
+/** A press on the plan that may become a drag: a pan, or a turn in the 3D view. */
+interface PlanDrag {
+  id: number;
+  x: number;
+  y: number;
+  from: AreaZoomTransform;
+  w: number;
+  h: number;
+  plan: HTMLElement;
+  dragging: boolean;
+  /** What the drag does: orbit the 3D view, or pan the zoomed plan. */
+  mode: "pan" | "orbit";
+  /** The rotation the orbit started from, in degrees. */
+  fromRot: number;
+  /** The angle the orbit has reached; written on the next frame and on release. */
+  angle?: number;
+  view?: AreaZoomTransform;
+}
+
 /** Content key for {@link lastViewedFloor} — the plan's floor ids, in order. */
 function floorMemoryKey(floors: readonly Floor[]): string {
   return floors.map((f) => f.id).join("|");
@@ -334,17 +353,7 @@ export class FloorplanCard extends LitElement {
   /** The transform this render applied — what "+", a drag or the wheel start from. */
   private _shownZoom: AreaZoomTransform = IDENTITY_ZOOM;
   /** The press that may become a pan, from pointerdown until it lifts. */
-  private _pan?: {
-    id: number;
-    x: number;
-    y: number;
-    from: AreaZoomTransform;
-    w: number;
-    h: number;
-    plan: HTMLElement;
-    dragging: boolean;
-    view?: AreaZoomTransform;
-  };
+  private _pan?: PlanDrag;
   private _panFrame?: number;
   /** Set as a drag ends, so the click the browser sends after it reaches nothing underneath. */
   private _swallowClick = false;
@@ -1066,9 +1075,12 @@ export class FloorplanCard extends LitElement {
    */
   private readonly _onZoomKey = (ev: KeyboardEvent): boolean => {
     if (!this._config?.zoomControls && !this._navigates3d) return false;
-    if (ev.key === "Escape" && (this._viewZoom || this._zoomedAreaId !== undefined)) {
+    if (ev.key === "Escape" && (this._viewZoom || this._zoomedAreaId !== undefined || (this._navigates3d && this._rotation.value !== 0))) {
       ev.preventDefault();
       this._showWholePlan();
+      // A turn is part of the view in the 3D view: Escape puts the house
+      // back at the angle it is configured with, as it puts the zoom back.
+      if (this._navigates3d && this._rotation.value !== 0) this._rotation.jump(0);
       this._restartFocusTimer();
       return true;
     }
@@ -1109,6 +1121,23 @@ export class FloorplanCard extends LitElement {
     return typeof view === "string" && view !== "2d" && view !== "plan";
   }
 
+  /**
+   * Finish a drag: write where it reached and commit it as the view. A pan
+   * eases to its last frame and becomes the free view; an orbit is already
+   * the rotation the card draws from, so it only has to take the last angle.
+   */
+  private _commitDrag(p: PlanDrag): void {
+    if (p.mode === "orbit") {
+      if (p.angle !== undefined) this._rotation.jump(p.angle);
+      return;
+    }
+    if (!p.view) return;
+    const v = p.view;
+    const wrap = p.plan.querySelector<HTMLElement>(":scope > .plan-zoom");
+    if (wrap) wrap.style.transform = `translate(${v.txPercent}%, ${v.tyPercent}%) scale(${v.scale})`;
+    this._setViewZoom(v);
+  }
+
   /** "+" (1) or "−" (-1), about the centre of what is on screen. */
   private _zoomStep(dir: 1 | -1): void {
     this._setViewZoom(stepZoom(this._shownZoom, dir));
@@ -1134,9 +1163,9 @@ export class FloorplanCard extends LitElement {
     if (rightDrag) ev.preventDefault();
 
     // Touch, in the 3D view: every finger is kept, because the second one is
-    // exactly what starts a pinch. The first one still drags, as it always did,
-    // and `touch-action: pan-y` has already let the page keep the vertical
-    // part of it — a swipe up or down is still the dashboard's scroll.
+    // exactly what starts a pinch. The first one turns the house, and
+    // `touch-action: pan-y` has already let the page keep the vertical part of
+    // it — a swipe up or down is still the dashboard's scroll.
     if (nav && ev.pointerType === "touch") {
       const becamePair = this._pinchPts.add(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       // A third finger does not restart the pinch: the first two stay the pair.
@@ -1159,6 +1188,11 @@ export class FloorplanCard extends LitElement {
     this._pan = {
       id: ev.pointerId, x: ev.clientX, y: ev.clientY, from: this._shownZoom,
       w: r.width, h: r.height, plan, dragging: false,
+      // In the 3D view a drag turns the house; the right button (mouse) and
+      // two fingers (touch, through the pinch) move it instead. Everywhere
+      // else a drag has one meaning, moving the zoomed plan.
+      mode: nav && !rightDrag ? "orbit" : "pan",
+      fromRot: this._rotation.value,
     };
   };
 
@@ -1177,7 +1211,11 @@ export class FloorplanCard extends LitElement {
     if (!pair || !(r.width > 0 && r.height > 0)) return;
     const a = { x: pair[0].x - r.left, y: pair[0].y - r.top };
     const b = { x: pair[1].x - r.left, y: pair[1].y - r.top };
-    const from = this._pan?.view ?? this._shownZoom;
+    const drag = this._pan;
+    // Keep the turn a first finger had already reached before the second one
+    // landed: the pinch starts from the view on screen, not from before it.
+    if (drag?.mode === "orbit" && drag.angle !== undefined) this._rotation.jump(drag.angle);
+    const from = drag?.view ?? this._shownZoom;
     // The single-finger drag is over: this gesture is a pinch now.
     this._endPan();
     this._pinchAnchor = pinchAnchor(from, pairSample(a, b), r.width, r.height);
@@ -1213,15 +1251,15 @@ export class FloorplanCard extends LitElement {
     // plan did not hear about: that press is over, and hovering must not pan.
     if (ev.pointerType === "mouse" && ev.buttons === 0) {
       this._endPan();
-      if (p.dragging && p.view) this._setViewZoom(p.view);
+      if (p.dragging) this._commitDrag(p);
       return;
     }
     const dx = ev.clientX - p.x;
     const dy = ev.clientY - p.y;
     if (!p.dragging) {
       if (!pastPanThreshold(dx, dy)) return;
-      // Now it is a pan. Capture so the drag keeps going off the plan, and
-      // so the click at the end lands on the plan rather than on a device.
+      // Now it is a drag. Capture so it keeps going off the plan, and so the
+      // click at the end lands on the plan rather than on a device.
       p.dragging = true;
       this._panning = true;
       try {
@@ -1230,13 +1268,23 @@ export class FloorplanCard extends LitElement {
         // A synthetic or already-released pointer: the drag still works.
       }
     }
-    p.view = panBy(p.from, dx, dy, p.w, p.h);
-    // Written straight to the wrapper, once a frame: a full card render per
-    // pointermove would not keep up on a phone. Committed on release.
+    if (p.mode === "orbit") {
+      p.angle = orbitAngle(p.fromRot, dx, p.w);
+    } else {
+      p.view = panBy(p.from, dx, dy, p.w, p.h);
+    }
+    // Written once a frame: a full card render per pointermove would not keep
+    // up on a phone. Committed on release.
     this._panFrame ??= requestAnimationFrame(() => {
       this._panFrame = undefined;
-      const v = this._pan?.view;
-      const wrap = this._pan?.plan.querySelector<HTMLElement>(":scope > .plan-zoom");
+      const cur = this._pan;
+      if (!cur) return;
+      if (cur.mode === "orbit") {
+        if (cur.angle !== undefined) this._rotation.jump(cur.angle);
+        return;
+      }
+      const v = cur.view;
+      const wrap = cur.plan.querySelector<HTMLElement>(":scope > .plan-zoom");
       if (v && wrap) wrap.style.transform = `translate(${v.txPercent}%, ${v.tyPercent}%) scale(${v.scale})`;
     });
   };
@@ -1258,6 +1306,9 @@ export class FloorplanCard extends LitElement {
         }
         if (ev.type === "pointerup") this._suppressClick();
         if (this._pinchPts.size === 1) {
+          // One finger is still down: it carries on as a single-finger drag,
+          // which in the 3D view turns the house from the angle the pinch
+          // left it at — the same rule as a finger that never pinched.
           const id = this._pinchPts.ids[0];
           const at = this._pinchPts.point(id);
           const r = plan.getBoundingClientRect();
@@ -1265,25 +1316,23 @@ export class FloorplanCard extends LitElement {
             this._pan = {
               id, x: at.x, y: at.y, from: v ?? this._shownZoom,
               w: r.width, h: r.height, plan, dragging: true,
+              mode: "orbit", fromRot: this._rotation.value,
             };
             this._panning = true;
           }
         }
+        return;
       }
-      return;
+      // Not a pinch: this finger was a plain drag, and ends below like any
+      // other press — committing its turn and swallowing the click it makes.
     }
     const p = this._pan;
     if (!p || ev.pointerId !== p.id) return;
     this._endPan();
     if (!p.dragging) return;
-    if (p.view) {
-      // The last frame may not have been written yet; write it now, so the
-      // commit (which turns the transition back on) has nothing left to ease.
-      const v = p.view;
-      const wrap = p.plan.querySelector<HTMLElement>(":scope > .plan-zoom");
-      if (wrap) wrap.style.transform = `translate(${v.txPercent}%, ${v.tyPercent}%) scale(${v.scale})`;
-      this._setViewZoom(v);
-    }
+    // The last frame may not have been written yet; write it now, so the
+    // commit (which turns the transition back on) has nothing left to ease.
+    this._commitDrag(p);
     if (ev.type === "pointerup") {
       // The click this press is about to produce is not a tap on anything.
       this._swallowClick = true;
@@ -1612,7 +1661,11 @@ export class FloorplanCard extends LitElement {
       h: d.h,
       // A circle enclosing the unrotated rectangle has the same projected
       // bounds at every angle. Reserve it before the first turn, not mid-flight.
-      orbitSpan: c.showViewControls ? Math.SQRT2 * Math.hypot(width, height) : undefined,
+      // A circle enclosing the unrotated rectangle has the same projected
+      // bounds at every angle. Reserve it before the first turn, not mid-flight:
+      // the view controls can turn the plan, and `navigation3d` turns it by
+      // drag, so both need the frame to stay the same size all the way round.
+      orbitSpan: c.showViewControls || c.navigation3d === true ? Math.SQRT2 * Math.hypot(width, height) : undefined,
       projection: normalizeProjection(c.view ?? c.projection),
       wallHeight,
       lowerDepth,
@@ -3027,7 +3080,7 @@ export class FloorplanCard extends LitElement {
     // transform below; the HTML overlay remaps per point in _renderItem /
     // _renderText. Both must use the same mapping (rotatePlanPoint).
     const baseRotation = resolvePlanRotation(c, this._portrait);
-    const targetRotation = normalizePlanRotation(baseRotation + this._rotation.target);
+    const targetRotation = (((baseRotation + this._rotation.target) % 360) + 360) % 360;
     const rot = baseRotation + this._rotation.value;
     const frame = this._frame(c, rot, active, renderHass);
     const dims = projectedCanvasSize(frame);
@@ -3342,7 +3395,7 @@ export class FloorplanCard extends LitElement {
             aria-label=${focusRooms.length > 1
         ? "Floor plan. Use the arrow keys to move between rooms, Escape to see the whole plan."
         : navigable
-          ? "Floor plan. Plus and minus zoom, drag or use two fingers to move around, Escape to see the whole plan."
+          ? "Floor plan. Plus and minus zoom, drag to turn, right-drag or use two fingers to move around, Escape to see the whole plan."
           : nothing}
             @keydown=${focusRooms.length > 1 ? this._onPlanKey : navigable ? this._onZoomKey : nothing}
             @pointerdown=${navigable ? this._onPanDown : nothing}

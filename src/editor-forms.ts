@@ -3115,7 +3115,7 @@ export function projectDisplayForm(c: FloorplanCardConfig): FormSpec {
         name: "navigation3d",
         label: "Navigate the 3D view",
         helper:
-          "Two fingers pinch the 3D plan, the mouse wheel zooms it about the cursor with no key to hold, and a drag with either mouse button moves it (the right one opens no menu). It adds the +/− buttons, the picture stops at its own edge rather than leaving an empty band, and a swipe up or down still scrolls the page. Nothing happens in the 2D view",
+          "Drag to turn the 3D house (left button or one finger); right-drag or two fingers move it while zoomed (the right one opens no menu); wheel or pinch zooms about the cursor. Adds the +/− buttons, keeps the picture inside its frame, and a swipe up or down still scrolls the page. Nothing happens in the 2D view",
         selector: { boolean: {} },
       },
       {

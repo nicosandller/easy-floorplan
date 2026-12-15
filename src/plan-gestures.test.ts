@@ -3,6 +3,8 @@ import {
   gestureSample,
   GESTURE_TAIL_MS,
   gestureAnchor,
+  ORBIT_DEGREES_PER_WIDTH,
+  orbitAngle,
   pairSample,
   pinchAnchor,
   pinchFromPoints,
@@ -221,5 +223,34 @@ describe("sameView", () => {
   it("is exact, because it decides whether an event was consumed", () => {
     expect(sameView(IDENTITY_ZOOM, { scale: 1, txPercent: 0, tyPercent: 0 })).toBe(true);
     expect(sameView(IDENTITY_ZOOM, { scale: 1, txPercent: 0.0001, tyPercent: 0 })).toBe(false);
+  });
+});
+
+describe("orbitAngle", () => {
+  it("is zero without movement, a quarter turn for a quarter of the box, and a full turn across it", () => {
+    expect(orbitAngle(0, 0, 400)).toBe(0);
+    expect(orbitAngle(0, 100, 400)).toBe(90);
+    expect(orbitAngle(0, 200, 400)).toBe(180);
+    expect(orbitAngle(0, 400, 400)).toBe(0);
+    expect(ORBIT_DEGREES_PER_WIDTH).toBe(360);
+  });
+
+  it("turns clockwise when dragged right, and the other way when dragged left", () => {
+    expect(orbitAngle(0, 50, 400)).toBe(45);
+    expect(orbitAngle(0, -50, 400)).toBe(315);
+    // Positive angle = clockwise on screen (see rotatePlanPoint at 90°).
+    expect(orbitAngle(90, 50, 400)).toBe(135);
+  });
+
+  it("wraps into 0..360 from any starting angle", () => {
+    expect(orbitAngle(350, 50, 400)).toBe(35);
+    expect(orbitAngle(-10, 0, 400)).toBe(350);
+    expect(orbitAngle(720 + 10, -50, 400)).toBe(325);
+  });
+
+  it("keeps the angle where it was when the box or the drag is unusable", () => {
+    expect(orbitAngle(37, 50, 0)).toBe(37);
+    expect(orbitAngle(37, Number.NaN, 400)).toBe(37);
+    expect(orbitAngle(Number.NaN, 50, 400)).toBeNaN();
   });
 });

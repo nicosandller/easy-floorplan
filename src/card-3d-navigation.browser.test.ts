@@ -70,6 +70,15 @@ async function mount(extra: Partial<FloorplanCardConfig> = {}) {
         .match(/translate\(([-\d.e]+)%, ([-\d.e]+)%\) scale\(([\d.e]+)\)/);
       return { tx: Number(m?.[1] ?? 0), ty: Number(m?.[2] ?? 0), scale: Number(m?.[3] ?? 1) };
     },
+    /** The SVG's rotation group, which carries no transform at the configured angle. */
+    rotation() {
+      return plan().querySelector("svg > g > g")?.getAttribute("transform") ?? "";
+    },
+    /** The angle in degrees that the rotation group is drawn at (0 when untransformed). */
+    rotationAngle() {
+      const m = plan().querySelector("svg > g > g")?.getAttribute("transform")?.match(/rotate\(([-\d.e]+)\)/);
+      return m ? Number(m[1]) : 0;
+    },
     pointer(type: string, id: number, x: number, y: number, extra: Record<string, unknown> = {}) {
       plan().dispatchEvent(new PointerEvent(type, {
         pointerId: id, pointerType: "touch", isPrimary: id === 1, clientX: x, clientY: y,
@@ -162,6 +171,8 @@ describe("the right button", () => {
     // the far side of the frame (100 * (1 - scale)).
     expect(after.tx).toBeLessThanOrEqual(0);
     expect(after.tx).toBeGreaterThanOrEqual(100 * (1 - after.scale));
+    // Moving the picture is not the left button's job in 3D: it stays at angle 0.
+    expect(t.rotationAngle()).toBe(0);
   });
 
   it("opens no menu on a plan that navigates", async () => {
@@ -178,6 +189,97 @@ describe("the right button", () => {
     expect(menu.defaultPrevented).toBe(false);
     await t.drag(60, 0);
     expect(t.transform()).toEqual({ tx: 0, ty: 0, scale: 1 });
+  });
+});
+
+describe("turning the house", () => {
+  it("turns with the left button, at 1x, with no zoom needed", async () => {
+    const t = await mount();
+    const r = t.plan().getBoundingClientRect();
+    expect(t.rotation()).toBe("");
+    // A quarter of the plan's width is a quarter turn; dragging right turns
+    // clockwise, so the angle is positive.
+    await t.drag(r.width / 4, 0, 0);
+    expect(t.rotationAngle()).toBeCloseTo(90, 6);
+    expect(t.transform()).toEqual({ tx: 0, ty: 0, scale: 1 });
+  });
+
+  it("turns with one finger and keeps the angle after it lifts", async () => {
+    const t = await mount();
+    const r = t.plan().getBoundingClientRect();
+    const cy = r.top + r.height / 2;
+    const x = r.left + r.width / 4;
+    expect(t.rotationAngle()).toBe(0);
+    t.pointer("pointerdown", 1, x, cy);
+    await frame();
+    t.pointer("pointermove", 1, x + r.width / 4, cy);
+    await frame();
+    t.pointer("pointerup", 1, x + r.width / 4, cy);
+    await t.card.updateComplete;
+    await frame();
+    expect(t.rotationAngle()).toBeCloseTo(90, 6);
+    // Committed, not just painted: the next render draws the same angle.
+    t.card.requestUpdate();
+    await t.card.updateComplete;
+    expect(t.rotationAngle()).toBeCloseTo(90, 6);
+  });
+
+  it("turns instead of moving the picture, even when zoomed", async () => {
+    const t = await mount();
+    t.wheel(-1000);
+    await frame();
+    await t.card.updateComplete;
+    const before = t.transform();
+    expect(before.scale).toBeGreaterThan(1);
+    await t.drag(60, 0, 0);
+    expect(t.rotationAngle()).toBeGreaterThan(0);
+    expect(t.transform()).toEqual(before);
+  });
+
+  it("does not press a device underneath, and a press that stays put still taps", async () => {
+    const t = await mount();
+    const calls: unknown[] = [];
+    t.card.hass = {
+      ...hass,
+      callService: () => {
+        calls.push(1);
+      },
+    } as unknown as FloorplanCard["hass"];
+    await t.card.updateComplete;
+    const lamp = t.root.querySelector<HTMLElement>(".item")!;
+    const lr = lamp.getBoundingClientRect();
+    const plan = t.plan();
+    const send = (type: string, x: number, y: number, buttons: number) =>
+      plan.dispatchEvent(new PointerEvent(type, {
+        pointerId: 5, pointerType: "mouse", isPrimary: true, button: 0, buttons,
+        clientX: x, clientY: y, bubbles: true, composed: true, cancelable: true,
+      }));
+    send("pointerdown", lr.left + 5, lr.top + 5, 1);
+    send("pointermove", lr.left + 5 + lr.width * 2, lr.top + 5, 1);
+    await frame();
+    send("pointerup", lr.left + 5 + lr.width * 2, lr.top + 5, 0);
+    await t.card.updateComplete;
+    // The browser sends a click after a drag; the card's own swallow keeps it
+    // from reaching the device, the same as a pan does on the 2D plan.
+    lamp.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, cancelable: true }));
+    await new Promise((res) => setTimeout(res, 300));
+    expect(calls).toEqual([]);
+    expect(t.rotationAngle()).toBeGreaterThan(0);
+
+    // A press that does not move is still a tap: no turn, the device fires.
+    await userEvent.click(lamp);
+    await t.card.updateComplete;
+    expect(calls).toHaveLength(1);
+  });
+
+  it("Escape puts the house back at its configured angle", async () => {
+    const t = await mount();
+    const w = t.plan().getBoundingClientRect().width;
+    await t.drag(w / 4, 0, 0);
+    expect(t.rotationAngle()).toBeCloseTo(90, 6);
+    t.plan().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    await t.card.updateComplete;
+    expect(t.rotation()).toBe("");
   });
 });
 

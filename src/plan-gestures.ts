@@ -162,6 +162,28 @@ export function sameView(a: AreaZoomTransform, b: AreaZoomTransform): boolean {
   return a.scale === b.scale && a.txPercent === b.txPercent && a.tyPercent === b.tyPercent;
 }
 
+/**
+ * Degrees of turn for a drag as long as the plan box is wide: one horizontal
+ * drag across the card turns the house once, which is the scale every 3D
+ * viewer uses (the view follows the hand, and a full circle is one card).
+ */
+export const ORBIT_DEGREES_PER_WIDTH = 360;
+
+/**
+ * The turn a horizontal drag asks for, in degrees from `fromDeg`.
+ *
+ * Dragging right increases the angle, and a positive angle turns the plan
+ * clockwise on screen ({@link rotatePlanPoint} maps the top edge to the right
+ * at 90°), so the house follows the hand. The result is wrapped into 0..360.
+ * A broken box width leaves the angle where it was rather than dividing by
+ * zero.
+ */
+export function orbitAngle(fromDeg: number, dxPx: number, boxW: number): number {
+  if (!(boxW > 0) || !Number.isFinite(dxPx) || !Number.isFinite(fromDeg)) return fromDeg;
+  const next = fromDeg + (dxPx / boxW) * ORBIT_DEGREES_PER_WIDTH;
+  return ((next % 360) + 360) % 360;
+}
+
 /** One wheel event, normalised. `x`/`y` are px from the box's top-left. */
 export interface WheelSample {
   factor: number;
