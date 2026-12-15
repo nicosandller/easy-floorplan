@@ -778,7 +778,7 @@ rotation: 90     # optional: choose the viewing corner
 ### Detailed 3D furniture
 
 In **Project → View → View**, choosing **3D isometric** reveals **3D furniture**.
-Enable it to use the built-in detailed 3d models, including beds, shelving,
+Enable it to use the built-in detailed 3D models, including beds, shelving,
 bathroom fittings, appliances and plants. `awning` and `curtain` retain block
 rendering, as do custom symbols without valid models. 2D plans are unchanged.
 
