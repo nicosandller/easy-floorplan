@@ -340,8 +340,8 @@ swing.
 | `fill`        | boolean \| `{ min?, max? }`            | —            | Fill an icon badge from the bottom in proportion to the reading (issue #421). `true` reads 0–100; `min`/`max` set another range (defaults 0 and 100). Reads `attribute` when set, else the state, clamped to the range; no number draws the plain icon. Ignored on `value` and `none` badges. See [Devices](elements.md#devices). |
 | `showIcon`    | boolean                                | `true`       | **Deprecated** — use `badgeContent`. Honoured only when it is unset (`false` = `none`). |
 | `hideWhenInactive` | boolean                           | `false`      | Hide on the card while the entity is inactive. Always shown, dimmed, in the editor. |
-| `showOnlyWhenZoomed` | boolean                         | `false`      | Keep the device off the full plan and show it only while its room is zoomed into. Its room is the area polygon it sits inside, or the one `area` names. Always shown in the editor. See [Devices that only appear up close](behavior.md#devices-that-only-appear-up-close). |
-| `area`        | string                                 | the polygon it's in | The room this device belongs to — an area `id` or `name` — for `showOnlyWhenZoomed` to read instead of asking where the device is drawn. For the one that belongs to a room without sitting inside it. |
+| `showOnlyWhenZoomed` | boolean                         | `false`      | Keep the device off the full plan and show it only while its room is zoomed into. Its room is the area polygon it sits inside, or the one `plan_area` names. Always shown in the editor. See [Devices that only appear up close](behavior.md#devices-that-only-appear-up-close). |
+| `plan_area`        | string                                 | the polygon it's in | The room this device belongs to — an area `id` or `name` — for `showOnlyWhenZoomed` to read instead of asking where the device is drawn. For the one that belongs to a room without sitting inside it. |
 | `showState`   | boolean                                | sensors only | Show the entity state in the label line. Governs this device's **own** state only — `readings` show regardless. |
 | `showName`    | boolean                                | `false`      | Show the device's name in the label line (`Name · state` when combined). |
 | `readings`    | `{ entity?, attribute?, showState? }[]` | —           | Everything this device reads beyond its own state — a sensor's humidity and pressure, a plug's power, link quality and battery. These print whatever the **device's** `showState` says, since that one is about the device's own entity. To hide one of *these*, set its **own** `showState: false`, which keeps it bound (the badge can still read it) without printing it. See [More readings per device](configuration.md#more-readings-per-device). |
@@ -357,6 +357,8 @@ matching the label (`128` becomes `50%`). An explicitly selected brightness
 reading falls back to the icon when absent or null. Automatic selection may
 choose another numeric reading. A `brightness` attribute from another entity
 domain stays raw.
+
+Legacy device `area` values remain supported as a fallback. Prefer `plan_area` for a room ID or name belonging to the floorplan: unlike `area`, this key is not mistaken for a Home Assistant area by Spook. If both keys are present, `plan_area` takes precedence. Saving in the visual editor replaces the legacy device key with `plan_area`; Home Assistant area targets in actions and visibility conditions are unchanged.
 
 ### Cast light
 

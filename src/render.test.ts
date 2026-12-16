@@ -7560,3 +7560,15 @@ describe("minimum overlay width", () => {
     }
   );
 });
+
+ describe("plan_area compatibility (issue #486)", () => {
+   const room = {id:"room",name:"Living",points:[]} as Area;
+   it.each(["room","Living"])("resolves the new room reference %s", plan_area => {
+     expect(itemHiddenUntilZoomed({showOnlyWhenZoomed:true,x:999,y:999,plan_area},room)).toBe(false);
+   });
+   it("gives the new key precedence, including an explicit empty value", () => {
+     expect(itemHiddenUntilZoomed({showOnlyWhenZoomed:true,x:999,y:999,plan_area:"other",area:"room"},room)).toBe(true);
+     expect(itemHiddenUntilZoomed({showOnlyWhenZoomed:true,x:999,y:999,plan_area:"",area:"room"},room)).toBe(true);
+     expect(itemHiddenUntilZoomed({showOnlyWhenZoomed:true,x:999,y:999,area:"room"},room)).toBe(false);
+   });
+ });

@@ -936,7 +936,7 @@ export interface FloorItem {
   /**
    * Keep this device off the full plan and show it only while the room it
    * belongs to is zoomed into (issue #222). Which room that is comes from the
-   * area polygon it sits inside, or from {@link area} when it is named.
+   * area polygon it sits inside, or from {@link plan_area} when it is named.
    *
    * A device with this set and no room to be in never appears on the card. The
    * editor still draws it, so it stays selectable and fixable.
@@ -948,6 +948,8 @@ export interface FloorItem {
    * drawn. For the one that belongs to a room without sitting inside it: a
    * doorbell on the porch, a thermostat out in the hall.
    */
+  plan_area?: string;
+  /** @deprecated Use plan_area. Read for compatibility; migrated when saved in the editor. */
   area?: string;
   /**
    * Home Assistant card visibility conditions (issue #407), the same schema
