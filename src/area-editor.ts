@@ -1,3 +1,5 @@
+import { sourcePlanArea, migratePlanArea } from "./area-types";
+import { nearRoom } from "./room-overlap";
 import { LitElement, html, css, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { FloorplanCardEditor } from "./editor";
@@ -6,7 +8,7 @@ import { emptyConfig, getFloors } from "./types";
 import type { AreaFloorplanCardConfig } from "./area-types";
 import { projectSourceForm, type SourceChoices } from "./area-editor-forms";
 import { loadFloorplanSource, sourceCards, type SourceDashboard } from "./floorplan-source";
-import { bindLocalItemsToFloor, sourceEditorView, sourceEditorSave } from "./source-editor";
+import { bindLocalItemsToFloor, sourceEditorView, sourceEditorSave, sourceEditorInsertion } from "./source-editor";
 
 function errorMessage(error: unknown): string {
   return error && typeof error === "object" && "message" in error ? String(error.message) : String(error);
@@ -36,6 +38,8 @@ export class AreaFloorplanCardEditor extends LitElement {
     this._editor.addEventListener("config-changed", e => this._saveCanvas(e as CustomEvent));
   }
   public setConfig(config: AreaFloorplanCardConfig): void {
+    const migrated = migratePlanArea(config);
+    if (migrated !== config) { config = migrated; queueMicrotask(() => this._emit()); }
     if (JSON.stringify(config) === JSON.stringify(this._raw)) return;
     const sameSource = JSON.stringify(config.source) === JSON.stringify(this._raw?.source);
     this._raw = { ...structuredClone(config), type: "custom:easy-floorplan-area-card", source: config.source ?? { view: "" } };
@@ -85,7 +89,7 @@ export class AreaFloorplanCardEditor extends LitElement {
     const request = ++this._request, raw = this._raw;
     this._loading = true; this._error = undefined;
     try {
-      const catalog = await loadFloorplanSource(this.hass, { type: raw.type, source: { ...raw.source, floor_id: undefined } });
+      const catalog = await loadFloorplanSource(this.hass, { type: raw.type, source: { ...raw.source, floor_id: undefined, plan_area: undefined, area_id: undefined } });
       if (request !== this._request) return;
       this._catalog = catalog;
       this._raw = bindLocalItemsToFloor(this._raw!, catalog);
@@ -99,7 +103,7 @@ export class AreaFloorplanCardEditor extends LitElement {
     if (!this._base || !this._raw) return;
     this._view = { ...emptyConfig(this._raw.type), ...sourceEditorView(this._base, this._raw) };
     const config: FloorplanCardConfig = { ...this._view, type: "custom:easy-floorplan-card" };
-    delete config.source;
+    delete config.source; delete config.areaOffset;
     for (const key of ["walls", "openings", "items", "texts", "furniture", "trackers", "areas"] as const) {
       if (!config[key]?.length) delete config[key];
     }
@@ -112,11 +116,19 @@ export class AreaFloorplanCardEditor extends LitElement {
   private _saveCanvas(event: CustomEvent): void {
     event.stopPropagation();
     if (!this._raw || !this._base || !this._view) return;
-    const edited = structuredClone(event.detail.config) as AreaFloorplanCardConfig;
+    const edited = structuredClone(event.detail.config) as FloorplanCardConfig & AreaFloorplanCardConfig;
     edited.type = this._raw.type;
+    edited.areaOffset = this._raw.areaOffset;
+    const oldIds = new Set(getFloors(this._view).flatMap(f => f.items.map(i => i.id)));
+    const area = getFloors(this._view).flatMap(f => f.areas).find(a => a.id === sourcePlanArea(this._raw?.source));
+    let repositioned = false;
+    if (area) for (const f of getFloors(edited)) for (const item of f.items) {
+      if (!oldIds.has(item.id) && !nearRoom(item, area.points)) { Object.assign(item, sourceEditorInsertion(this._view)); repositioned = true; }
+    }
     this._raw = sourceEditorSave(this._raw, this._catalog ?? this._base, this._view, edited);
     // Keep the child editor's own change in place so its undo history survives.
     this._view = { ...this._view, ...edited, source: this._raw.source };
+    if (repositioned) this._materialize();
     this._emit();
   }
   private _change(name: string, value: unknown): void {

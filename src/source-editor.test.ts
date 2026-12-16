@@ -38,7 +38,7 @@ describe("area editor ownership", () => {
   it("clears dependent choices and preserves unavailable current selections", () => {
     const c={...local(),source:{dashboard:"home",view:"house",card_index:1,floor_id:"up"}};
     const form=projectSourceForm(c,undefined,true,{dashboards:[],views:[],cards:[]});
-    expect(form.fields).toHaveLength(4);
+    expect(form.fields).toHaveLength(7);
     expect(form.toPatch({...form.data,sourceDashboard:"other"}).source).toEqual({dashboard:"other",view:""});
     expect(form.toPatch({...form.data,sourceCard:"0"}).source).toEqual({dashboard:"home",view:"house",card_index:0});
     expect(form.toPatch(form.data).source).toEqual(c.source);
