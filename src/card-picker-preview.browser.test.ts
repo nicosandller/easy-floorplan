@@ -24,7 +24,7 @@ async function mount(config: Partial<FloorplanCardConfig>, inPicker: boolean) {
   const preview = document.createElement("div");
   preview.style.width = "400px";
   parent.appendChild(preview);
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   // The picker sets the config and hass before it attaches the card.
   card.setConfig(config as FloorplanCardConfig);
   card.hass = hass;
@@ -34,7 +34,7 @@ async function mount(config: Partial<FloorplanCardConfig>, inPicker: boolean) {
   return card;
 }
 
-const stub = () => ({ type: "custom:easy-floorplan-card", ...FloorplanCard.getStubConfig() });
+const stub = () => ({ type: "custom:home-plan-card", ...FloorplanCard.getStubConfig() });
 
 describe("the card picker tile (issue #434)", () => {
   afterEach(() => {

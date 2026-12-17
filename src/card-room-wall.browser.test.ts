@@ -6,7 +6,7 @@ import type { FloorplanCardConfig } from "./types";
 afterEach(() => { document.body.innerHTML = ""; });
 
 function mount(config: FloorplanCardConfig): FloorplanCard {
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   card.setConfig(config);
   card.hass = { states: {}, entities: {} } as FloorplanCard["hass"];
   document.body.append(card);
@@ -15,7 +15,7 @@ function mount(config: FloorplanCardConfig): FloorplanCard {
 
 it("draws the rectangle room's configured side walls, dividers dashed and walls solid", async () => {
   const card = mount({
-    type: "custom:easy-floorplan-card", width: 200, height: 100,
+    type: "custom:home-plan-card", width: 200, height: 100,
     floors: [{ id: "ground", name: "Ground", walls: [], openings: [], items: [], texts: [], furniture: [], trackers: [],
       areas: [{ id: "room", name: "Room", points: [
         { x: 50, y: 50 }, { x: 150, y: 50 }, { x: 150, y: 80 }, { x: 50, y: 80 },
@@ -47,7 +47,7 @@ it("draws the rectangle room's configured side walls, dividers dashed and walls 
 
 it("lets sunlight past a divider but a room wall stops it", async () => {
   const card = mount({
-    type: "custom:easy-floorplan-card", width: 200, height: 200, sunlight: true,
+    type: "custom:home-plan-card", width: 200, height: 200, sunlight: true,
     // Sun pinned to the west, so the light travels east along +x at full
     // strength, and reach lifted to the whole plan so a beam that nothing
     // blocks runs the full width.

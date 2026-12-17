@@ -4,7 +4,7 @@
 
 ```bash
 npm install
-npm run build         # bundles to dist/easy-floorplan-card.js
+npm run build         # bundles to dist/home-plan-card.js
 npm run watch         # rebuild on change
 npm run typecheck     # both projects: src, and everything outside it
 npm test              # node suite (jsdom where a test file asks for it)

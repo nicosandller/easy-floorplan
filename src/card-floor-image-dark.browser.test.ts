@@ -15,7 +15,7 @@ import type { Floor, FloorplanCardConfig } from "./types";
 
 function config(floor: Partial<Floor>): FloorplanCardConfig {
   return {
-    type: "custom:easy-floorplan-card",
+    type: "custom:home-plan-card",
     width: 1000,
     height: 600,
     floors: [
@@ -31,7 +31,7 @@ const hass = (darkMode: boolean) =>
   ({ states: {}, entities: {}, themes: { darkMode }, formatEntityState: fmt }) as unknown as FloorplanCard["hass"];
 
 async function mount(floor: Partial<Floor>, dark: boolean) {
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   card.setConfig(config(floor));
   card.hass = hass(dark);
   document.body.appendChild(card);
@@ -84,7 +84,7 @@ describe("editor canvas image in dark mode", () => {
   });
 
   it("swaps the traced image when HA turns dark, and back again", async () => {
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = hass(false) as unknown as FloorplanCardEditor["hass"];
     ed.setConfig(config({ image: "/local/plan.png", imageDark: "/local/plan-dark.png" }));
     document.body.appendChild(ed);

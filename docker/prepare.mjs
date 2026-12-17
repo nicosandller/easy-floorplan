@@ -4,10 +4,10 @@
 // extra_module_url`, and it does put the file in the app shell -- but as a
 // bare, unawaited dynamic import:
 //
-//     <script>import("/local/easy-floorplan-card.js");</script>
+//     <script>import("/local/home-plan-card.js");</script>
 //
 // Nothing coordinates that with the Lovelace renderer, so a dashboard can
-// render before the module has defined <easy-floorplan-card>, and Home
+// render before the module has defined <home-plan-card>, and Home
 // Assistant draws a "Configuration error" card instead of the plan. It is a
 // race, so it comes and goes with cache state and machine speed, which is
 // worse than a clean failure.
@@ -46,20 +46,20 @@ try {
   // are worth describing accurately.
   const raw = execFileSync(
     "docker",
-    ["inspect", "easy-floorplan-ha", "--format", "{{.State.Status}}\n{{range .Mounts}}{{.Source}}\n{{end}}"],
+    ["inspect", "home-plan-ha", "--format", "{{.State.Status}}\n{{range .Mounts}}{{.Source}}\n{{end}}"],
     { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
   );
   const [state, ...mounts] = raw.split("\n").map((line) => line.trim());
   const configMount = mounts.find((line) => line.endsWith("/config"));
   if (configMount && resolve(configMount) !== resolve(join(here, "config"))) {
     console.error(
-      `\nA container named easy-floorplan-ha already exists (${state}), mounting\n` +
+      `\nA container named home-plan-ha already exists (${state}), mounting\n` +
         `  ${configMount}\n` +
         `which is not this checkout's\n  ${join(here, "config")}\n\n` +
         `It belongs to a different worktree, and the container name is fixed, so\n` +
         `starting from here would either fail on the name or adopt that instance and\n` +
         `leave you editing files it never reads. Clear it first:\n\n` +
-        `  docker rm -f easy-floorplan-ha\n\n` +
+        `  docker rm -f home-plan-ha\n\n` +
         `That removes only the container. Its config and history are on a bind mount\n` +
         `in the other checkout and survive.\n`,
     );
@@ -73,8 +73,8 @@ try {
 
 const storageDir = join(here, "config", ".storage");
 const resourceFile = join(storageDir, "lovelace_resources");
-const URL_PATH = "/local/easy-floorplan-card.js";
-const distCardFile = join(here, "..", "dist", "easy-floorplan-card.js");
+const URL_PATH = "/local/home-plan-card.js";
+const distCardFile = join(here, "..", "dist", "home-plan-card.js");
 const cacheBust = existsSync(distCardFile) ? String(Math.trunc(statSync(distCardFile).mtimeMs)) : String(Date.now());
 const RESOURCE_ID = "easyfloorplandevresource01";
 
@@ -88,7 +88,7 @@ const RESOURCE_ID = "easyfloorplandevresource01";
 // its own `?hacstag=`, and it is why a real install picks up an update on a
 // plain reload. `npm run watch` still rebuilds behind a URL that was already
 // registered, so that loop keeps needing a hard refresh (see docker/README).
-const bundle = resolve(here, "..", "dist", "easy-floorplan-card.js");
+const bundle = resolve(here, "..", "dist", "home-plan-card.js");
 const version = existsSync(bundle)
   ? createHash("sha256").update(readFileSync(bundle)).digest("hex").slice(0, 12)
   : null;
@@ -129,7 +129,7 @@ if (existsSync(resourceFile)) {
 // Match on the path, not the whole URL: the point is to *replace* the entry
 // this script wrote last time, whatever version it pointed at. Appending a
 // second one would leave the frontend loading both, and two modules defining
-// <easy-floorplan-card> means the second registration throws.
+// <home-plan-card> means the second registration throws.
 const existing = store.data.items.find((item) => item?.url?.split("?")[0] === URL_PATH);
 const desiredResourceUrl = resourceUrlFromBuild;
 if (existing?.url === desiredResourceUrl) {

@@ -19,7 +19,7 @@ try {
   page.on('pageerror', e => errors.push(e.message));
   assert(server.resolvedUrls?.local[0]);
   await page.goto(`${server.resolvedUrls.local[0]}docker/line-art-preview.html`);
-  const card = page.locator('easy-floorplan-card');
+  const card = page.locator('home-plan-card');
   const control = name => card.getByRole('button', { name, exact:true });
   await control('Line art').waitFor();
   const shot = name => page.screenshot({ path:resolve(output,name), fullPage:true });

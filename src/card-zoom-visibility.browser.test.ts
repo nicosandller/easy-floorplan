@@ -26,7 +26,7 @@ const LIVING = {
 };
 
 const config: FloorplanCardConfig = {
-  type: "custom:easy-floorplan-card",
+  type: "custom:home-plan-card",
   width: 1000,
   height: 600,
   floors: [
@@ -55,7 +55,7 @@ async function mount() {
   host.style.height = "540px";
   document.body.appendChild(host);
 
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   card.setConfig(config);
   card.hass = {
     states: {},

@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Easy Floorplan · 3D preview</title>
+<title>Home Plan · 3D preview</title>
 <style>
   :root { font: 15px system-ui; color: #e8edf5; background: #101821; color-scheme: dark; }
   body { max-width: 1100px; margin: 32px auto; padding: 0 24px; }
@@ -12,7 +12,7 @@
   label { display: flex; gap: 8px; align-items: center; }
   select, button { padding: 8px 12px; border: 1px solid #425064; border-radius: 6px; }
   main { padding: 24px; background: #eef2f5; border-radius: 16px; }
-  easy-floorplan-card { --primary-text-color: #334558; --card-background-color: #eef2f5; --primary-color: #168ca3; --secondary-text-color: #425a71; display: block; }
+  home-plan-card { --primary-text-color: #334558; --card-background-color: #eef2f5; --primary-color: #168ca3; --secondary-text-color: #425a71; display: block; }
   output { display: block; min-height: 24px; margin-top: 16px; color: #b9cadd; }
 </style>
 <h1>One floorplan, a new point of view</h1>
@@ -25,7 +25,7 @@
   <button id="doors">Open / close doors</button>
   <button id="light">Day / night</button>
 </nav>
-<main><easy-floorplan-card></easy-floorplan-card></main>
+<main><home-plan-card></home-plan-card></main>
 <output aria-live="polite"></output>
 <script type="module">
   import '/src/floorplan-card.ts';
@@ -33,10 +33,10 @@
   customElements.define('ha-icon', class extends HTMLElement {
     connectedCallback() { this.textContent = this.getAttribute('icon')?.includes('close') ? '×' : '●'; }
   });
-  const card = document.querySelector('easy-floorplan-card');
+  const card = document.querySelector('home-plan-card');
   const rectangle = (x, y, w, h) => [{x,y}, {x:x+w,y}, {x:x+w,y:y+h}, {x,y:y+h}];
   const config = {
-    type: 'custom:easy-floorplan-card', width: 700, height: 480,
+    type: 'custom:home-plan-card', width: 700, height: 480,
     view: '3d', showViewControls: true, wallHeight: 60, wallOpacity: 0.65, overlayScale: 'plan',
     sunlight: true, sunBearing: 0, ambientDaylight: true,
     walls: [

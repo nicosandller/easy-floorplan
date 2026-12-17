@@ -6,7 +6,7 @@ import type { PlanRotation } from "./render";
 
 function config(extra: Partial<FloorplanCardConfig> = {}): FloorplanCardConfig {
   return {
-    type: "custom:easy-floorplan-card", width: 400, height: 300, view: "3d", wallHeight: 60,
+    type: "custom:home-plan-card", width: 400, height: 300, view: "3d", wallHeight: 60,
     wallOpacity: 0.45, sunlight: true, sunBearing: 0, ambientDaylight: true,
     walls: [
       { id: "north", x1: 0, y1: 0, x2: 400, y2: 0 },
@@ -41,7 +41,7 @@ async function mount(extra: Partial<FloorplanCardConfig> = {}) {
   const host = document.createElement("div");
   host.style.width = "800px";
   document.body.append(host);
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   card.setConfig(config(extra));
   card.hass = hass();
   host.append(card);

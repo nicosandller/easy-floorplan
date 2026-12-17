@@ -164,15 +164,15 @@ function fireActionEvent(target: HTMLElement, action: ActionHandlerDetail["actio
 
 function getActionHandler(): ActionHandler {
   const body = document.body;
-  const existing = body.querySelector("action-handler-easy-floorplan") as ActionHandler | null;
+  const existing = body.querySelector("action-handler-home-plan") as ActionHandler | null;
   if (existing) return existing;
-  const actionhandler = document.createElement("action-handler-easy-floorplan") as ActionHandler;
+  const actionhandler = document.createElement("action-handler-home-plan") as ActionHandler;
   body.appendChild(actionhandler);
   return actionhandler;
 }
 
-if (!customElements.get("action-handler-easy-floorplan")) {
-  customElements.define("action-handler-easy-floorplan", ActionHandler);
+if (!customElements.get("action-handler-home-plan")) {
+  customElements.define("action-handler-home-plan", ActionHandler);
 }
 
 export const actionHandlerBind = (

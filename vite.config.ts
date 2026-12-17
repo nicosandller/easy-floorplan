@@ -11,7 +11,7 @@ export default defineConfig({
     lib: {
       entry: "src/index.ts",
       formats: ["es"],
-      fileName: () => "easy-floorplan-card.js",
+      fileName: () => "home-plan-card.js",
     },
     outDir: "dist",
     emptyOutDir: true,

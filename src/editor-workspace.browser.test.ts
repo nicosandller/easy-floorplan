@@ -5,7 +5,7 @@ import type { FloorplanCardEditor } from "./editor";
 import type { FloorplanCardConfig } from "./types";
 
 const config = (): FloorplanCardConfig => ({
-  type: "custom:easy-floorplan-card", title: "Workspace test", width: 1000, height: 1200,
+  type: "custom:home-plan-card", title: "Workspace test", width: 1000, height: 1200,
   floors: [{
     id: "ground", name: "Ground", walls: [], openings: [], areas: [],
     items: [], texts: [], trackers: [],
@@ -20,7 +20,7 @@ async function settle(editor: FloorplanCardEditor) {
 }
 
 async function mount(width: number) {
-  const editor = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+  const editor = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
   editor.style.width = `${width}px`;
   editor.setConfig(config());
   document.body.append(editor);

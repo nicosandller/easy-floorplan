@@ -8,7 +8,7 @@ import { rafTweenFrames } from "./opening-tween";
 afterEach(() => { document.body.replaceChildren(); vi.restoreAllMocks(); });
 
 async function mount(extra: Partial<FloorplanCardConfig> = {}) {
-  const config: FloorplanCardConfig = { ...emptyConfig("custom:easy-floorplan-card"),
+  const config: FloorplanCardConfig = { ...emptyConfig("custom:home-plan-card"),
     width: 600, height: 400, wallHeight: 100, furniture3d: true, view: "3d", showViewControls: true, wallOpacity: .5, ...extra };
   const floor = getFloors(config)[0];
   floor.walls = [
@@ -22,7 +22,7 @@ async function mount(extra: Partial<FloorplanCardConfig> = {}) {
   floor.furniture = [{ id: "table", type: "table", x: 190, y: 170, w: 80, h: 60, tap_action: { action: "fire-dom-event" } }];
   floor.items = [{ id: "lamp", kind: "light", entity: "light.lamp", x: 260, y: 270, glow: true, tap_action: { action: "fire-dom-event" } }];
   config.floors = [floor, { ...floor, id: "upper", name: "Upper" }];
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   card.style.cssText = "display:block;width:760px";
   card.setConfig(config);
   card.hass = { states: {

@@ -16,7 +16,7 @@ const makeDialog = (over: Partial<CardEditDialog> = {}): CardEditDialog & {
   const saved: unknown[] = [];
   return {
     saved,
-    _cardConfig: { type: "custom:easy-floorplan-card", floors: [] },
+    _cardConfig: { type: "custom:home-plan-card", floors: [] },
     _params: {
       saveCardConfig: (config: unknown) => {
         saved.push(config);
@@ -102,7 +102,7 @@ describe("applyCardConfig", () => {
 
   it("saves the whole stack when the floorplan is nested in one", async () => {
     // What the view must be handed back is the outer card, not ours.
-    const stack = { type: "vertical-stack", cards: [{ type: "custom:easy-floorplan-card" }] };
+    const stack = { type: "vertical-stack", cards: [{ type: "custom:home-plan-card" }] };
     const dialog = makeDialog({ _cardConfig: stack });
     await expect(applyCardConfig(chain({}, dialog))).resolves.toEqual({ ok: true });
     expect(dialog.saved).toEqual([stack]);

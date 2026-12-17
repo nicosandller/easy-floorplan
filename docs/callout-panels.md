@@ -1,6 +1,6 @@
 # Spatial Telemetry Callout Info-Panels
 
-Spatial telemetry callout info-panels ([GitHub Issue #398](https://github.com/nicosandller/easy-floorplan/issues/398)) bring floating HUD cards and multi-metric telemetry into `easy-floorplan` without cluttering your floorplan layout.
+Spatial telemetry callout info-panels ([GitHub Issue #398](https://github.com/motaviegas/home-plan/issues/398)) bring floating HUD cards and multi-metric telemetry into `home-plan` without cluttering your floorplan layout.
 
 Each panel is anchored to a room, furniture piece, roof, or fixed coordinate on your plan, connected by an orthogonal or angled SVG leader line in both 2D and 3D views.
 

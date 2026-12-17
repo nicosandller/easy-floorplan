@@ -112,4 +112,4 @@ console.log(`  solar time  ${before.solarTime.toFixed(2)}h -> ${after.solarTime.
 console.log(`  elevation   ${before.elevation.toFixed(1)}° -> ${after.elevation.toFixed(1)}°`);
 console.log(`  azimuth     ${before.azimuth.toFixed(1)}° -> ${after.azimuth.toFixed(1)}°`);
 console.log(`  longitude   -> ${data.longitude}`);
-console.log(`\n  Restart for HA to read it:  docker restart easy-floorplan-ha`);
+console.log(`\n  Restart for HA to read it:  docker restart home-plan-ha`);

@@ -135,7 +135,7 @@ a hard refresh (<kbd>Cmd/Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>).
 Home Assistant serves `/local/` with a month-long `Cache-Control`, so a plain
 reload will happily keep running a card you built last week — which looks like
 your change never compiled. `npm run ha` sidesteps that by registering the
-resource as `/local/easy-floorplan-card.js?v=<hash of the bundle>`: every build
+resource as `/local/home-plan-card.js?v=<hash of the bundle>`: every build
 gets a URL no browser has seen. Only a full `npm run ha` re-registers, which is
 why the `npm run watch` loop above still needs the hard refresh.
 
@@ -337,7 +337,7 @@ node docker/sun-at.mjs 9        # mid-morning, long raking patches
 node docker/sun-at.mjs 12       # overhead: short patches at your feet
 node docker/sun-at.mjs 17.5     # low evening sun
 node docker/sun-at.mjs 2        # below the horizon: nothing drawn
-docker restart easy-floorplan-ha
+docker restart home-plan-ha
 ```
 
 It edits `latitude`/`longitude` in `config/.storage/core.config`, so it changes

@@ -316,7 +316,7 @@ import {
  * how you like to draw, not part of any one plan, so it stays out of the
  * config — and survives closing the editor, which is when it used to reset.
  */
-const WALL_THICKNESS_KEY = "easy-floorplan:wall-thickness";
+const WALL_THICKNESS_KEY = "home-plan:wall-thickness";
 
 function readWallThickness(): number | undefined {
   try {
@@ -575,7 +575,7 @@ const editorDebug = createDebugLogger("editor", {
   },
 });
 
-@customElement("easy-floorplan-card-editor")
+@customElement("home-plan-card-editor")
 export class FloorplanCardEditor extends LitElement {
   private static _nextWallMaskId = 0;
   /** Unique mask id so multiple editor instances don't collide. */
@@ -973,7 +973,7 @@ export class FloorplanCardEditor extends LitElement {
   public setConfig(config: FloorplanCardConfig): void {
     validateYCoordinates(config);
     if (this.isConnected) this._cardIsNew = isNewCard(this);
-    const base = { ...emptyConfig(config.type || "custom:easy-floorplan-card"), ...config };
+    const base = { ...emptyConfig(config.type || "custom:home-plan-card"), ...config };
     // Normalize to the floors model (migrating legacy single-floor configs) and
     // clear the legacy flat arrays so `floors` is the single source of truth.
     const floors = getFloors(base).map((f) => structuredClone(f));
@@ -3774,7 +3774,7 @@ export class FloorplanCardEditor extends LitElement {
     ],
     ["Rotation", ["rotation", "rotationPortrait", "rotationLandscape"]],
     ["Size", ["overlayScale", "overlayMinWidth", "compactHeader"]],
-    ["Rooms", ["zoomedOverlayAuto", "zoomedOverlayScale", "roomFocusControls", "roomFocusInterval", "zoomControls"]],
+    ["Rooms", ["zoomedOverlayAuto", "zoomedOverlayScale", "roomFocusControls", "roomFocusInterval", "zoomControls", "navigation3d"]],
   ] as const;
 
   private static readonly TRACKER_GROUPS = [
@@ -8627,7 +8627,7 @@ export class FloorplanCardEditor extends LitElement {
             Add symbol
           </button>
           <a
-            href="https://github.com/nicosandller/easy-floorplan/blob/main/furniture/README.md"
+            href="https://github.com/motaviegas/home-plan/blob/main/furniture/README.md"
             target="_blank"
             rel="noreferrer"
             >How to draw one</a
@@ -11488,6 +11488,6 @@ export class FloorplanCardEditor extends LitElement {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "easy-floorplan-card-editor": FloorplanCardEditor;
+    "home-plan-card-editor": FloorplanCardEditor;
   }
 }

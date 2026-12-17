@@ -9,9 +9,9 @@ describe("SVG export control", () => {
   it("is opt-in and stays below the canvas at desktop and phone widths", async () => {
     const host = document.createElement("div");
     document.body.append(host);
-    const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+    const card = document.createElement("home-plan-card") as FloorplanCard;
     host.append(card);
-    const config = emptyConfig("custom:easy-floorplan-card");
+    const config = emptyConfig("custom:home-plan-card");
     card.setConfig(config);
     await card.updateComplete;
     expect(card.shadowRoot!.querySelector(".export-bar")).toBeNull();

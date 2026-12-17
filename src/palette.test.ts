@@ -249,7 +249,7 @@ describe("rewritePaletteRefs — renaming and deleting keep the plan honest", ()
   // Shaped like a real config: colours live at every depth, inside arrays,
   // inside per-floor arrays, and inside the state-rule arrays within those.
   const config = () => ({
-    type: "custom:easy-floorplan-card",
+    type: "custom:home-plan-card",
     palette: [{ name: "Warm", color: "#ff8800" }],
     background: "var(--fp-color-warm)",
     floors: [
@@ -284,7 +284,7 @@ describe("rewritePaletteRefs — renaming and deleting keep the plan honest", ()
     expect(next.floors[0].items[0].activeColor).toBe("var(--fp-color-cold)");
     expect(next.floors[0].items[0].stateColor[1].color).toBe("#00ff00");
     expect(next.floors[0].texts[0].text).toBe("Hi");
-    expect(next.type).toBe("custom:easy-floorplan-card");
+    expect(next.type).toBe("custom:home-plan-card");
   });
 
   it("freezes references at a literal, which is what deleting an entry does", () => {

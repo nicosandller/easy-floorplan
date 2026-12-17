@@ -13,13 +13,13 @@
 import type { FloorplanCardConfig, HomeAssistant } from "./types";
 
 /** The lamp's entity. Not a real one: its state is supplied with the sample. */
-export const PICKER_PREVIEW_LAMP = "light.easy_floorplan_sample_lamp";
+export const PICKER_PREVIEW_LAMP = "light.home_plan_sample_lamp";
 
 /** One room with a door, a window, a sofa and a lit lamp. */
 export function pickerPreviewConfig(base: Partial<FloorplanCardConfig> = {}): FloorplanCardConfig {
   return {
     ...base,
-    type: base.type ?? "custom:easy-floorplan-card",
+    type: base.type ?? "custom:home-plan-card",
     width: 500,
     height: 300,
     showViewControls: false,

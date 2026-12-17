@@ -1,7 +1,7 @@
 # Issue #321: depth sorting
 
 Actual browser screenshots from `docker/depth-preview.html`, using the geometry
-from the reporter's [attached YAML](https://github.com/user-attachments/files/32604056/easy-floorplan-card.yaml).
+from the reporter's [attached YAML](https://github.com/user-attachments/files/32604056/home-plan-card.yaml).
 The fixture is `docker/fixtures/issue-321.json`; device badges and entity bindings
 are omitted. Both captures use rotation 0, wall height 100 and opacity 1.
 

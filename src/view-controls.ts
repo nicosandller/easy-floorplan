@@ -1,11 +1,11 @@
 import { css, html, svg, type TemplateResult } from "lit";
 import type { PlanAppearance } from "./line-art";
-import type { PlanRotation } from "./render";
 
 interface ViewControls {
   view: "2d" | "3d";
   appearance: PlanAppearance;
-  rotation: PlanRotation;
+  /** Degrees clockwise; a continuous orbit can leave it between the quarter turns. */
+  rotation: number;
   canReset: boolean;
   exportEnabled: boolean;
   setView: (view: "2d" | "3d") => void;
@@ -42,7 +42,7 @@ export function renderViewControls(p: ViewControls): TemplateResult {
       <div class="view-rotation" role="group" aria-label="Rotate view">
         <button type="button" aria-label="Rotate left" title="Rotate left 90°"
           @click=${() => p.rotate(-90)}>${turn()}</button>
-        <output aria-live="polite" aria-label="View rotation">${p.rotation}°</output>
+        <output aria-live="polite" aria-label="View rotation">${Math.round(p.rotation)}°</output>
         <button type="button" aria-label="Rotate right" title="Rotate right 90°"
           @click=${() => p.rotate(90)}>${turn(true)}</button>
       </div>

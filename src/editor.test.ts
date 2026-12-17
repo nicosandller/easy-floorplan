@@ -7,7 +7,7 @@ import type { FloorplanCardConfig } from "./types";
 
 function config(): FloorplanCardConfig {
   return {
-    type: "custom:easy-floorplan-card",
+    type: "custom:home-plan-card",
     width: 1000,
     height: 600,
     grid: 20,
@@ -33,7 +33,7 @@ async function mountEditor(points: Array<{ x: number; y: number }>): Promise<Flo
   host.style.width = "900px";
   document.body.appendChild(host);
 
-  const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+  const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
   ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
   ed.setConfig({
     ...config(),

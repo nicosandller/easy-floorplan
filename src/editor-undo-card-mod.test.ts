@@ -28,7 +28,7 @@ import type { FloorplanCardConfig } from "./types";
 const CARD_MOD = { style: "ha-card {\n  max-height: 1000px;\n}\n" };
 
 const plan = (over: Record<string, unknown> = {}): FloorplanCardConfig => ({
-  type: "custom:easy-floorplan-card",
+  type: "custom:home-plan-card",
   width: 1080,
   height: 1480,
   grid: 7,
@@ -44,7 +44,7 @@ const plan = (over: Record<string, unknown> = {}): FloorplanCardConfig => ({
  * hands that back. `mod` puts card-mod in the middle of both halves.
  */
 function dashboard(config: FloorplanCardConfig, mod: boolean) {
-  const editor = document.createElement("easy-floorplan-card-editor") as any;
+  const editor = document.createElement("home-plan-card-editor") as any;
   document.body.appendChild(editor);
 
   // card-mod's `_cardModData`: created by its setConfig wrapper, and what its

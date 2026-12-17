@@ -6,7 +6,7 @@ import { floorPanels } from "./types";
 
 function baseConfig(): FloorplanCardConfig {
   return {
-    type: "custom:easy-floorplan-card",
+    type: "custom:home-plan-card",
     width: 800,
     height: 600,
     grid: 20,
@@ -75,7 +75,7 @@ async function mountEditor(initialConfig: FloorplanCardConfig = baseConfig()) {
   host.style.height = "700px";
   document.body.appendChild(host);
 
-  const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+  const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
   ed.hass = {
     states: {
       "sensor.temp": { state: "21.5", attributes: { unit_of_measurement: "°C", friendly_name: "Room Temp" } },

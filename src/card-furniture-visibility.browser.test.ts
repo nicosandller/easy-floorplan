@@ -8,13 +8,13 @@ afterEach(() => {
 });
 
 function makeCard(view: "2d" | "3d", piece: Partial<Furniture>, states: Record<string, string>) {
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   card.style.display = "block";
   card.style.width = "500px";
   card.style.height = "400px";
 
   const cfg: FloorplanCardConfig = {
-    type: "custom:easy-floorplan-card",
+    type: "custom:home-plan-card",
     width: 600,
     height: 400,
     view,
@@ -158,9 +158,9 @@ describe("furniture visibility on mounted card", () => {
   });
 
   it("conditionally toggles furniture visibility on entity state changes", async () => {
-    const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+    const card = document.createElement("home-plan-card") as FloorplanCard;
     const cfg: FloorplanCardConfig = {
-      type: "custom:easy-floorplan-card",
+      type: "custom:home-plan-card",
       width: 600,
       height: 400,
       walls: [],

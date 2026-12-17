@@ -15,9 +15,9 @@ const sky = (cloud_coverage: unknown) => ({
 });
 
 function mount(config: Partial<FloorplanCardConfig>, states: Record<string, unknown>): FloorplanCard {
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   card.setConfig({
-    type: "custom:easy-floorplan-card", width: 200, height: 200, sunlight: true,
+    type: "custom:home-plan-card", width: 200, height: 200, sunlight: true,
     floors: [{ id: "ground", name: "Ground", walls: [], items: [], texts: [], furniture: [], trackers: [], areas: [],
       openings: [{ id: "win", type: "window", x: 10, y: 100, length: 20, angle: 90 }] }],
     ...config,

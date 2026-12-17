@@ -11,7 +11,7 @@ export function findSourceCard(dashboard: Dashboard, source: FloorplanSource): F
   const walk = (value: unknown): void => {
     if (!value || typeof value !== "object") return;
     const c = value as Record<string, unknown>;
-    if (c.type === "custom:easy-floorplan-card") found.push(c as unknown as FloorplanCardConfig);
+    if (c.type === "custom:home-plan-card") found.push(c as unknown as FloorplanCardConfig);
     if (Array.isArray(c.cards)) c.cards.forEach(walk);
     if (c.card) walk(c.card);
   };
@@ -31,7 +31,7 @@ export function composeFloorplanSource(base: FloorplanCardConfig, local: AreaFlo
     if (local[key] !== undefined) throw new Error(`Local ${key} are not supported yet; edit the source floorplan instead`);
   }
   const { source: _source, type: _type, ...settings } = local;
-  return structuredClone({ ...base, ...settings, type: "custom:easy-floorplan-card" });
+  return structuredClone({ ...base, ...settings, type: "custom:home-plan-card" });
 }
 
 export async function loadFloorplanSource(hass: HomeAssistant, local: AreaFloorplanCardConfig): Promise<FloorplanCardConfig> {
@@ -43,6 +43,6 @@ export async function loadFloorplanSource(hass: HomeAssistant, local: AreaFloorp
   if (source.dashboard !== undefined && typeof source.dashboard !== "string") throw new Error("source.dashboard must be a dashboard URL path");
   const dashboard = await hass.callWS<Dashboard>({ type: "lovelace/config", url_path: source.dashboard || null });
   const base = findSourceCard(dashboard, source);
-  if (base.source) throw new Error("Choose an original Easy Floorplan card, not another source reference");
+  if (base.source) throw new Error("Choose an original Home Plan card, not another source reference");
   return composeFloorplanSource(base, local);
 }

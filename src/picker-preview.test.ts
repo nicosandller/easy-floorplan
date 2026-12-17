@@ -6,7 +6,7 @@ import type { FloorplanCardConfig, HomeAssistant } from "./types";
 
 describe("isBlankPlan", () => {
   it("is true for the config a new card starts from", () => {
-    expect(isBlankPlan({ type: "custom:easy-floorplan-card", ...newPlanConfig() } as FloorplanCardConfig)).toBe(true);
+    expect(isBlankPlan({ type: "custom:home-plan-card", ...newPlanConfig() } as FloorplanCardConfig)).toBe(true);
     expect(isBlankPlan({ walls: [], items: [], floors: [] } as unknown as FloorplanCardConfig)).toBe(true);
   });
   it("is false once anything is drawn, or with no config", () => {
@@ -26,8 +26,8 @@ describe("pickerPreviewConfig", () => {
     expect(isBlankPlan(c)).toBe(false);
   });
   it("keeps the stub's own settings and type", () => {
-    const c = pickerPreviewConfig({ type: "custom:easy-floorplan-card", overlayScale: "plan" } as FloorplanCardConfig);
-    expect(c.type).toBe("custom:easy-floorplan-card");
+    const c = pickerPreviewConfig({ type: "custom:home-plan-card", overlayScale: "plan" } as FloorplanCardConfig);
+    expect(c.type).toBe("custom:home-plan-card");
     expect(c.overlayScale).toBe("plan");
   });
 });

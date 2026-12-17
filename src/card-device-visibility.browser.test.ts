@@ -21,12 +21,12 @@ const entity = (id: string, state: string) => ({
 });
 
 function makeCard(device: Partial<FloorItem>, states: Record<string, string>, userId?: string) {
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   card.style.display = "block";
   card.style.width = "500px";
   card.style.height = "400px";
   card.setConfig({
-    type: "custom:easy-floorplan-card",
+    type: "custom:home-plan-card",
     width: 600,
     height: 400,
     floors: [

@@ -152,7 +152,7 @@ export class HistoryService implements HistoryServiceLike {
       try {
         history = await ws(request);
       } catch (error) {
-        console.warn("[easy-floorplan] Replay WS history query failed", { startTime, endTime, watchedCount: watched.length, error });
+        console.warn("[home-plan] Replay WS history query failed", { startTime, endTime, watchedCount: watched.length, error });
       }
     }
 
@@ -166,7 +166,7 @@ export class HistoryService implements HistoryServiceLike {
           significant_changes_only: false,
         });
       } catch (error) {
-        console.warn("[easy-floorplan] Replay REST history query failed", { startTime, endTime, watchedCount: watched.length, error });
+        console.warn("[home-plan] Replay REST history query failed", { startTime, endTime, watchedCount: watched.length, error });
       }
     }
 

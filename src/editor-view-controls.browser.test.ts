@@ -9,10 +9,10 @@ import { emptyConfig, getFloors, type FloorplanCardConfig } from "./types";
 afterEach(() => document.body.replaceChildren());
 
 it("saves live appearance and optional controls from Project → View and restores them on reload", async () => {
-  const original = emptyConfig("custom:easy-floorplan-card");
+  const original = emptyConfig("custom:home-plan-card");
   original.floors = getFloors(original);
   original.floors[0].walls = [{ id: "wall", x1: 50, y1: 50, x2: 400, y2: 50 }];
-  const editor = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+  const editor = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
   editor.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
   editor.setConfig(original);
   document.body.append(editor);
@@ -75,7 +75,7 @@ it("saves live appearance and optional controls from Project → View and restor
   expect((field("Separate furniture cut height") as HTMLInputElement).checked).toBe(true);
   expect(field("Furniture cut height").value).toBe("150");
   expect((field("Show view controls") as HTMLInputElement).checked).toBe(true);
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   card.setConfig(reloaded);
   document.body.append(card);
   await card.updateComplete;

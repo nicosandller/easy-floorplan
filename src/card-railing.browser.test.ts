@@ -6,9 +6,9 @@ import type { FloorplanCardConfig } from "./types";
 afterEach(() => { document.body.innerHTML = ""; });
 
 it.each([0, 90, 180, 270])("retains railing kind, weight and half height in 3D at rotation %s", async rotation => {
-  const card = document.createElement("easy-floorplan-card");
+  const card = document.createElement("home-plan-card");
   const config = {
-    type: "custom:easy-floorplan-card", width: 300, height: 300, view: "3d", wallHeight: 80,
+    type: "custom:home-plan-card", width: 300, height: 300, view: "3d", wallHeight: 80,
     wallOpacity: 0.45, rotation,
     walls: [
       { id: "solid", x1: 20, y1: 80, x2: 220, y2: 80, thickness: 10 },

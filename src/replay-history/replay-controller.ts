@@ -329,7 +329,7 @@ export class ReplayControllerImpl implements ReplayController {
     if (!open) {
       this.state.playbackController.pause();
       this.stopReplayLoop();
-      this.logReplay("[easy-floorplan] Replay closed, plan is live");
+      this.logReplay("[home-plan] Replay closed, plan is live");
       this._card.requestUpdate();
       return;
     }
@@ -378,7 +378,7 @@ export class ReplayControllerImpl implements ReplayController {
     this.state.playbackController.seek(initialTime);
     if (options.keepPlaying) this.state.playbackController.play();
     const loadToken = ++this.state.loadToken;
-    this.logReplay("[easy-floorplan] Starting replay", { start: replayStart, end: replayEnd, lookback: replayEnd - replayStart });
+    this.logReplay("[home-plan] Starting replay", { start: replayStart, end: replayEnd, lookback: replayEnd - replayStart });
     await this.loadReplayRange(replayStart, replayEnd, loadToken);
     if (options.keepPlaying && this.state.enabled && this.state.playbackController.playing) {
       this.startReplayLoop();
@@ -400,26 +400,26 @@ export class ReplayControllerImpl implements ReplayController {
       this.state.ready = true;
       this.state.loadRequested = false;
       this.state.error = undefined;
-      this.logReplay("[easy-floorplan] Replay history loaded", { eventCount: this.state.historyEvents.length });
+      this.logReplay("[home-plan] Replay history loaded", { eventCount: this.state.historyEvents.length });
       this._card.requestUpdate();
     } catch (error) {
       if (loadToken !== this.state.loadToken) return;
       this.state.ready = false;
       this.state.loadRequested = false;
       this.state.error = error instanceof Error ? error.message : "Unable to load history.";
-      console.error("[easy-floorplan] Replay history loading failed", error);
+      console.error("[home-plan] Replay history loading failed", error);
     }
   }
 
   public seekReplay(timestamp: number): void {
     this.state.playbackController.seek(timestamp);
-    this.logReplay("[easy-floorplan] Replay seek", { timestamp });
+    this.logReplay("[home-plan] Replay seek", { timestamp });
     this._card.requestUpdate();
   }
 
   public jumpReplay(seconds: number): void {
     this.state.playbackController.seek(this.state.playbackController.currentTime + seconds);
-    this.logReplay("[easy-floorplan] Replay jump", { seconds });
+    this.logReplay("[home-plan] Replay jump", { seconds });
     this._card.requestUpdate();
   }
 
@@ -440,7 +440,7 @@ export class ReplayControllerImpl implements ReplayController {
 
   public setReplaySpeed(speed: number): void {
     this.state.playbackController.setPlaybackSpeed(speed);
-    this.logReplay("[easy-floorplan] Replay speed", { speed });
+    this.logReplay("[home-plan] Replay speed", { speed });
     this._card.requestUpdate();
   }
 
@@ -459,14 +459,14 @@ export class ReplayControllerImpl implements ReplayController {
     }
     this.state.playbackController.play();
     this.startReplayLoop();
-    this.logReplay("[easy-floorplan] Replay play", { currentTime: this.state.playbackController.currentTime });
+    this.logReplay("[home-plan] Replay play", { currentTime: this.state.playbackController.currentTime });
     this._card.requestUpdate();
   }
 
   public pauseReplay(): void {
     this.state.playbackController.pause();
     this.stopReplayLoop();
-    this.logReplay("[easy-floorplan] Replay pause", { currentTime: this.state.playbackController.currentTime });
+    this.logReplay("[home-plan] Replay pause", { currentTime: this.state.playbackController.currentTime });
     this._card.requestUpdate();
   }
 

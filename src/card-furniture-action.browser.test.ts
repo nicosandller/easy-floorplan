@@ -54,7 +54,7 @@ function config(
     areas: [],
   });
   return {
-    type: "custom:easy-floorplan-card",
+    type: "custom:home-plan-card",
     width: 400,
     height: 200,
     ...extra,
@@ -87,7 +87,7 @@ async function mount(piece: Partial<Furniture>, extra: Partial<FloorplanCardConf
   host.style.height = "400px";
   document.body.appendChild(host);
 
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   card.setConfig(config(piece, extra));
   card.hass = hass;
   host.appendChild(card);

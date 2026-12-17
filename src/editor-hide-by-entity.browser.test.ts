@@ -19,7 +19,7 @@ const NUMBER = "input_number.value_2h";
 
 function config(item: Partial<FloorItem>): FloorplanCardConfig {
   return {
-    type: "custom:easy-floorplan-card",
+    type: "custom:home-plan-card",
     width: 1000,
     height: 600,
     floors: [
@@ -42,7 +42,7 @@ async function dimmed(item: Partial<FloorItem>, states: Record<string, string>) 
   const host = document.createElement("div");
   host.style.width = "900px";
   document.body.appendChild(host);
-  const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+  const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
   ed.hass = {
     states: Object.fromEntries(
       Object.entries({ [OWN]: "off", ...states }).map(([id, state]) => [

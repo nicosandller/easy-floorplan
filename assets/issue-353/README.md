@@ -17,7 +17,7 @@ only demonstration geometry and names. No live household data is used.
 - [Visual editor](editor.jpg): Style, Layout, coordinates, and the live preview
   in Home Assistant's native card configuration dialog.
 
-To reproduce, load the fixture as an Easy Floorplan card in the
+To reproduce, load the fixture as an Home Plan card in the
 [development Home Assistant](../../docker/README.md). Duplicate it and set
 `floorSwitcher.style: buttons` and `floorSwitcher.layout: horizontal` on the copy.
 For the custom appearance, apply the card-mod example from the appearance guide.

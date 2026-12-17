@@ -16,7 +16,7 @@ const PLACEHOLDER = `data:image/svg+xml,${encodeURIComponent(
 
 function config(item: Partial<FloorItem>): FloorplanCardConfig {
   return {
-    type: "custom:easy-floorplan-card",
+    type: "custom:home-plan-card",
     width: 1000,
     height: 600,
     floors: [
@@ -39,7 +39,7 @@ async function mount(state: string, attributes: Record<string, unknown>) {
   const host = document.createElement("div");
   host.style.width = "900px";
   document.body.appendChild(host);
-  const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+  const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
   ed.hass = {
     states: { "person.someone": { entity_id: "person.someone", state, attributes } },
     entities: {},

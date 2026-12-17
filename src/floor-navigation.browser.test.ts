@@ -10,7 +10,7 @@ let seq = 0;
 function config(target: Furniture["goToFloor"] = "top"): FloorplanCardConfig {
   const suffix = seq++;
   return {
-    type: "custom:easy-floorplan-card", width: 400, height: 200,
+    type: "custom:home-plan-card", width: 400, height: 200,
     defaultFloor: `ground-${suffix}`,
     floors: ["Cellar", "Ground", "Loft"].map((name) => ({
       id: `${name.toLowerCase()}-${suffix}`, name,
@@ -22,7 +22,7 @@ function config(target: Furniture["goToFloor"] = "top"): FloorplanCardConfig {
 }
 
 async function mount(c: FloorplanCardConfig) {
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   card.style.cssText = "display: block; width: 600px; height: 300px";
   card.setConfig(c);
   card.hass = { states: {}, entities: {} } as FloorplanCard["hass"];
@@ -104,7 +104,7 @@ describe("direct floor navigation on the card", () => {
 describe("editing floor destinations", () => {
   it("lists the plan's floors, saves an explicit destination, and clears it", async () => {
     const c = config();
-    const editor = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const editor = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     editor.style.cssText = "display: block; width: 900px";
     editor.setConfig(c);
     document.body.append(editor);

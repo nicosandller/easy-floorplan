@@ -12,9 +12,9 @@ afterEach(() => { document.body.innerHTML = ""; });
  */
 type Context = "indoor" | "outdoor-own" | "outdoor-levels";
 async function render(rotation: number, window: Partial<Opening>, context: Context = "indoor") {
-  const card = document.createElement("easy-floorplan-card");
+  const card = document.createElement("home-plan-card");
   const config = {
-    type: "custom:easy-floorplan-card", width: 300, height: 300, view: "3d", wallHeight: 100,
+    type: "custom:home-plan-card", width: 300, height: 300, view: "3d", wallHeight: 100,
     rotation,
     walls: [{ id: "w", x1: 20, y1: 150, x2: 280, y2: 150, thickness: 10 }],
     openings: [{ id: "win", type: "window", motion: "fixed", x: 150, y: 150, angle: 0, length: 60, ...window }],

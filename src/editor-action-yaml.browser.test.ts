@@ -31,9 +31,9 @@ async function select(editor: FloorplanCardEditor, id: string) {
 }
 
 async function mount() {
-  const editor = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+  const editor = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
   editor.style.width = "1300px";
-  editor.setConfig({ type: "custom:easy-floorplan-card", width: 1000, height: 720,
+  editor.setConfig({ type: "custom:home-plan-card", width: 1000, height: 720,
     floors: [{ id: "floor", name: "Ground", walls: [], openings: [], texts: [], trackers: [], areas: [], furniture: [],
       items: [
         { id: "lamp", entity: "light.lamp", kind: "light", x: 200, y: 200 },

@@ -1638,6 +1638,7 @@ describe("wallForm / projectForm / floorImageForm", () => {
       "roomFocusControls",
       "roomFocusInterval",
       "zoomControls",
+      "navigation3d",
       "offlineStyle",
     ]);
     expect(form.data.rotation).toBe("0");
@@ -2291,7 +2292,7 @@ describe("area scoping never traps you (issue reported on #83)", () => {
 
 describe("projectDeadSpaceForm (issue #88)", () => {
   const cfg = (extra = {}) =>
-    ({ type: "custom:easy-floorplan-card", width: 100, height: 100, ...extra }) as FloorplanCardConfig;
+    ({ type: "custom:home-plan-card", width: 100, height: 100, ...extra }) as FloorplanCardConfig;
 
   it("reads back off by default", () => {
     expect(projectDeadSpaceForm(cfg()).data).toEqual({ showDeadSpaces: false });
@@ -2309,7 +2310,7 @@ describe("projectDeadSpaceForm (issue #88)", () => {
 
 describe("projectReliefForm", () => {
   const cfg = (extra = {}) =>
-    ({ type: "custom:easy-floorplan-card", width: 100, height: 100, ...extra }) as FloorplanCardConfig;
+    ({ type: "custom:home-plan-card", width: 100, height: 100, ...extra }) as FloorplanCardConfig;
   const names = (c: FloorplanCardConfig) => projectReliefForm(c).fields.map((f) => f.name);
 
   it("asks only whether to let the light in, until it is let in", () => {
@@ -2414,7 +2415,7 @@ describe("projectReliefForm", () => {
 
 describe("projectSunForm (issue #113)", () => {
   const cfg = (extra = {}) =>
-    ({ type: "custom:easy-floorplan-card", width: 100, height: 100, ...extra }) as FloorplanCardConfig;
+    ({ type: "custom:home-plan-card", width: 100, height: 100, ...extra }) as FloorplanCardConfig;
 
   it("hides the brightness sliders until the option is on", () => {
     const names = (c: FloorplanCardConfig) => projectSunForm(c).fields.map((f) => f.name);
@@ -2594,7 +2595,7 @@ describe("every field lands in exactly one panel group", () => {
     ];
     const ROTATION = ["rotation", "rotationPortrait", "rotationLandscape"];
     const SIZE = ["overlayScale", "overlayMinWidth", "compactHeader"];
-    const ROOMS = ["zoomedOverlayAuto", "zoomedOverlayScale", "roomFocusControls", "roomFocusInterval", "zoomControls"];
+    const ROOMS = ["zoomedOverlayAuto", "zoomedOverlayScale", "roomFocusControls", "roomFocusInterval", "zoomControls", "navigation3d"];
     const DEVICES = ["offlineStyle"];
     // Canvas units, so the conditional overlayMinWidth field is produced too,
     // and 3D with detailed furniture cut separately, so the wall fields and
@@ -3218,7 +3219,7 @@ describe("the icon fill controls (issue #421)", () => {
 });
 
 describe("3D furniture display controls", () => {
-  const base = { type: "custom:easy-floorplan-card", width: 400, height: 400 } as FloorplanCardConfig;
+  const base = { type: "custom:home-plan-card", width: 400, height: 400 } as FloorplanCardConfig;
   const names = (c: Partial<FloorplanCardConfig>) => projectDisplayForm({ ...base, ...c }).fields.map(f => f.name);
   it("reveals the opt-in, separate cut and height progressively", () => {
     expect(names({ view: "2d", furniture3d: true, furnitureSeparateSection: true })).not.toContain("furniture3d");
@@ -3276,5 +3277,26 @@ describe("zoom controls in the display form (issue #446)", () => {
     expect(
       projectDisplayForm({ ...base, zoomControls: true }).toPatch({ zoomControls: false })
     ).toEqual({ zoomControls: undefined });
+  });
+});
+
+describe("3D navigation in the display form (navigation3d)", () => {
+  const base = { type: "t", width: 1000, height: 600 } as FloorplanCardConfig;
+
+  it("is off unless the config says so, and off stays out of the YAML", () => {
+    expect(projectDisplayForm(base).data.navigation3d).toBe(false);
+    expect(projectDisplayForm({ ...base, navigation3d: true }).data.navigation3d).toBe(true);
+    expect(projectDisplayForm(base).toPatch({ navigation3d: true })).toEqual({ navigation3d: true });
+    expect(
+      projectDisplayForm({ ...base, navigation3d: true }).toPatch({ navigation3d: false })
+    ).toEqual({ navigation3d: undefined });
+  });
+
+  it("survives the same save as the zoom controls, without depending on them", () => {
+    const form = projectDisplayForm(base);
+    expect(form.toPatch({ navigation3d: true, zoomControls: false })).toEqual({
+      navigation3d: true,
+      zoomControls: undefined,
+    });
   });
 });

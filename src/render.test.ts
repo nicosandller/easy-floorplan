@@ -5289,7 +5289,7 @@ describe("renderSunDimMask — lit rooms hold back the night (issue #113)", () =
 });
 
 describe("collectWatchedEntities watches the sun (issue #113)", () => {
-  const base = { type: "custom:easy-floorplan-card", width: 100, height: 100 } as never;
+  const base = { type: "custom:home-plan-card", width: 100, height: 100 } as never;
 
   it("watches sun.sun only when the option is on", () => {
     expect(collectWatchedEntities(base).has("sun.sun")).toBe(false);

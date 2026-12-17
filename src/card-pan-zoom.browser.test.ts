@@ -34,7 +34,7 @@ function config(extra: Partial<FloorplanCardConfig> = {}): FloorplanCardConfig {
     ],
   });
   return {
-    type: "custom:easy-floorplan-card", width: 400, height: 200, zoomControls: true,
+    type: "custom:home-plan-card", width: 400, height: 200, zoomControls: true,
     ...extra,
     floors: [floor("ground", "Ground"), floor("upper", "Upper")],
   } as unknown as FloorplanCardConfig;
@@ -55,7 +55,7 @@ async function mount(extra: Partial<FloorplanCardConfig> = {}) {
   host.style.width = "800px";
   host.style.height = "400px";
   document.body.append(host);
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   card.setConfig(config(extra));
   card.hass = hass;
   host.append(card);

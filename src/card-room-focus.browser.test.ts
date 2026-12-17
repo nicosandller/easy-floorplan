@@ -26,7 +26,7 @@ const room = (id: string, x: number) => ({
 
 function config(roomFocus: FloorplanCardConfig["roomFocus"]): FloorplanCardConfig {
   return {
-    type: "custom:easy-floorplan-card", width: 900, height: 300, roomFocus,
+    type: "custom:home-plan-card", width: 900, height: 300, roomFocus,
     floors: [{
       id: "gf", name: "Ground", walls: [], openings: [], items: [], texts: [], furniture: [],
       trackers: [], areas: [room("hall", 0), room("living", 300), room("kitchen", 600)],
@@ -38,7 +38,7 @@ async function mount(roomFocus: FloorplanCardConfig["roomFocus"]) {
   const host = document.createElement("div");
   host.style.width = "600px";
   document.body.append(host);
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   card.setConfig(config(roomFocus));
   card.hass = { states: {}, entities: {} } as FloorplanCard["hass"];
   host.append(card);

@@ -6,7 +6,7 @@ import type { FloorplanCardConfig, Opening } from "./types";
 import "./floorplan-card";
 import "./editor";
 
-const yaml = (key: string) => `type: custom:easy-floorplan-card
+const yaml = (key: string) => `type: custom:home-plan-card
 openings:
   - id: velux
     type: skylight
@@ -19,7 +19,7 @@ openings:
 const parse = (text: string) => load(text, { schema: YAML11_SCHEMA }) as FloorplanCardConfig;
 
 describe("YAML coordinates (#312)", () => {
-  for (const tag of ["easy-floorplan-card", "easy-floorplan-card-editor"] as const) {
+  for (const tag of ["home-plan-card", "home-plan-card-editor"] as const) {
     it.each(["y", "Y"])(`${tag} identifies a misparsed %s before rendering`, (key) => {
       const config = parse(yaml(key));
       expect(config.openings![0]).toMatchObject({ true: 141 });
@@ -47,16 +47,16 @@ describe("YAML coordinates (#312)", () => {
     expect(() => validateYCoordinates(c)).not.toThrow();
   });
   it.each(["openings", "items", "texts", "furniture", "trackers"])("checks %s on every floor", (key) => {
-    const c = { type: "custom:easy-floorplan-card", floors: [{ id: "first" }, { id: "second", [key]: [{ x: 10, true: 40 }] }] } as unknown as FloorplanCardConfig;
+    const c = { type: "custom:home-plan-card", floors: [{ id: "first" }, { id: "second", [key]: [{ x: 10, true: 40 }] }] } as unknown as FloorplanCardConfig;
     expect(() => validateYCoordinates(c)).toThrow(`floors[1].${key}[0].y`);
   });
   it("checks area vertices and the floor switcher", () => {
-    const c = { type: "custom:easy-floorplan-card", areas: [{ points: [{ x: 1, true: 2 }] }] } as unknown as FloorplanCardConfig;
+    const c = { type: "custom:home-plan-card", areas: [{ points: [{ x: 1, true: 2 }] }] } as unknown as FloorplanCardConfig;
     expect(() => validateYCoordinates(c)).toThrow("areas[0].points[0].y");
     expect(() => validateYCoordinates({ ...c, areas: [], floorSwitcher: { x: 1, true: 2 } } as unknown as FloorplanCardConfig)).toThrow("floorSwitcher.y");
   });
   it("ignores unused legacy arrays and arbitrary action payloads", () => {
-    const c = { type: "custom:easy-floorplan-card", floors: [{ id: "up", items: [{ x: 0, y: 0, tap_action: { data: { Y: 1 } } }] }], openings: [{ true: 141 }] } as unknown as FloorplanCardConfig;
+    const c = { type: "custom:home-plan-card", floors: [{ id: "up", items: [{ x: 0, y: 0, tap_action: { data: { Y: 1 } } }] }], openings: [{ true: 141 }] } as unknown as FloorplanCardConfig;
     const before = JSON.stringify(c);
     expect(() => validateYCoordinates(c)).not.toThrow();
     expect(JSON.stringify(c)).toBe(before);
@@ -64,7 +64,7 @@ describe("YAML coordinates (#312)", () => {
   it("preserves the default placement for an incomplete optional floor switcher", () => {
     for (const floorSwitcher of [{}, { x: 20 }, { y: 20 }]) {
       expect(() => validateYCoordinates({
-        type: "custom:easy-floorplan-card", width: 500, height: 400, floorSwitcher,
+        type: "custom:home-plan-card", width: 500, height: 400, floorSwitcher,
       } as unknown as FloorplanCardConfig)).not.toThrow();
     }
   });

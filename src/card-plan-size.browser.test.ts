@@ -7,9 +7,9 @@ async function mount(extra: Partial<FloorplanCardConfig> = {}) {
   const host = document.createElement("div");
   host.style.cssText = "width: 600px; height: 400px";
   document.body.append(host);
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   card.setConfig({
-    type: "custom:easy-floorplan-card", width: 400, height: 200,
+    type: "custom:home-plan-card", width: 400, height: 200,
     floors: [{
       id: "ground", name: "Ground", walls: [], openings: [], furniture: [], texts: [], trackers: [],
       image: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='200'%3E%3Crect width='400' height='200' fill='teal'/%3E%3C/svg%3E",

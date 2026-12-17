@@ -29,7 +29,7 @@ const ZOOM_AREA = "living";
 function config(extra: Partial<FloorplanCardConfig> = {}): FloorplanCardConfig {
   const s = seq++;
   return {
-    type: "custom:easy-floorplan-card",
+    type: "custom:home-plan-card",
     width: 400,
     height: 200,
     ...extra,
@@ -81,7 +81,7 @@ async function mountCard(extra: Partial<FloorplanCardConfig> = {}) {
   host.style.height = "380px";
   document.body.appendChild(host);
 
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   card.setConfig(config(extra));
   card.hass = hass;
   host.appendChild(card);
@@ -170,7 +170,7 @@ describe("the card draws the switcher where the plan says", () => {
     host.style.width = "900px";
     host.style.height = "300px";
     document.body.appendChild(host);
-    const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+    const card = document.createElement("home-plan-card") as FloorplanCard;
     card.setConfig(config({ floorSwitcher: { x: 0, y: 0 } }));
     card.hass = hass;
     host.appendChild(card);
@@ -223,7 +223,7 @@ async function mountEditor(extra: Partial<FloorplanCardConfig> = {}) {
   const host = document.createElement("div");
   host.style.width = "700px";
   document.body.appendChild(host);
-  const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+  const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
   ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
   ed.setConfig(config(extra));
   host.appendChild(ed);
@@ -973,7 +973,7 @@ describe("the editor lets you drag the switcher anywhere on the canvas", () => {
     one.floors = [one.floors![0]];
     const host = document.createElement("div");
     document.body.appendChild(host);
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig(one);
     host.appendChild(ed);

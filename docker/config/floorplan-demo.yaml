@@ -46,7 +46,7 @@ views:
       - type: grid
         column_span: 4
         cards:
-          - type: custom:easy-floorplan-card
+          - type: custom:home-plan-card
             title: Dev floorplan
             width: 1000
             height: 600

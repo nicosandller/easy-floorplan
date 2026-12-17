@@ -37,7 +37,7 @@ describe("createDebugLogger", () => {
     expect(logs).toHaveLength(0);
     debug("foo:baz", { a: 1 });
     expect(logs).toHaveLength(1);
-    expect(logs[0]![0]).toContain("[easy-floorplan:test]");
+    expect(logs[0]![0]).toContain("[home-plan:test]");
   });
 
   it("collapses repeated identical payloads into a periodic summary", () => {

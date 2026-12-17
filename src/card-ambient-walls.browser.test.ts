@@ -8,7 +8,7 @@ const rectangle = (x: number, width: number): Area["points"] => [
   { x, y: 20 }, { x: x + width, y: 20 }, { x: x + width, y: 320 }, { x, y: 320 },
 ];
 const config = (): FloorplanCardConfig => ({
-  type: "custom:easy-floorplan-card", width: 440, height: 340,
+  type: "custom:home-plan-card", width: 440, height: 340,
   ambientDaylight: true, sunlight: false,
   walls: [
     { id: "top", x1: 20, y1: 20, x2: 420, y2: 20 },
@@ -20,7 +20,7 @@ const config = (): FloorplanCardConfig => ({
   areas: [], items: [], furniture: [], texts: [], trackers: [],
 });
 async function mount(c: FloorplanCardConfig): Promise<FloorplanCard> {
-  const card = document.createElement("easy-floorplan-card");
+  const card = document.createElement("home-plan-card");
   card.setConfig(c);
   card.hass = { states: {
     "sun.sun": { state: "above_horizon", attributes: { elevation: 30, azimuth: 90 } },

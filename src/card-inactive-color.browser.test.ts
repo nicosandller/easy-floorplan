@@ -19,7 +19,7 @@ const ON_GREEN = "rgb(46, 125, 50)";
 
 function config(item: Partial<FloorItem>): FloorplanCardConfig {
   return {
-    type: "custom:easy-floorplan-card",
+    type: "custom:home-plan-card",
     width: 1000,
     height: 600,
     floors: [
@@ -64,7 +64,7 @@ async function mount(item: Partial<FloorItem>) {
   host.style.height = "540px";
   document.body.appendChild(host);
 
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   card.setConfig(config(item));
   card.hass = hass;
   host.appendChild(card);
@@ -184,9 +184,9 @@ describe("an opening can say what colour it is when shut", () => {
     host.style.width = "900px";
     host.style.height = "540px";
     document.body.appendChild(host);
-    const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+    const card = document.createElement("home-plan-card") as FloorplanCard;
     card.setConfig({
-      type: "custom:easy-floorplan-card",
+      type: "custom:home-plan-card",
       width: 1000,
       height: 600,
       floors: [

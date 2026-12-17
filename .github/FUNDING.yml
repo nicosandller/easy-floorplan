@@ -10,6 +10,5 @@ liberapay: # Replace with a single Liberapay username
 issuehunt: # Replace with a single IssueHunt username
 lfx_crowdfunding: # Replace with a single LFX Crowdfunding project-name e.g., cloud-foundry
 polar: # Replace with a single Polar username
-buy_me_a_coffee: nicosandller
+buy_me_a_coffee: midas_euro
 thanks_dev: # Replace with a single thanks.dev username
-custom: ['https://www.blockchain.com/explorer/addresses/btc/bc1q348rpj7qav8n983kwrmt7ln6wzp7zu0yq83ncv', 'https://etherscan.io/address/0x36CA6EEF3700ff18858f195706C5E3A9d6458241']

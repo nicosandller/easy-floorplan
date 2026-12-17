@@ -2,7 +2,7 @@
 
 Back to the [Lighting guide](lighting.md) or the [README](../README.md).
 
-`ambientDaylight` adds a soft room-aware daylight layer from the visible sky. It is deliberately separate from Easy Floorplan's existing direct `sunlight` layer.
+`ambientDaylight` adds a soft room-aware daylight layer from the visible sky. It is deliberately separate from Home Plan's existing direct `sunlight` layer.
 
 Direct sunlight answers **where does the sun itself cast a patch right now?** It depends on sun bearing, elevation, openings and wall shadows.
 
@@ -11,7 +11,7 @@ Ambient daylight answers **how much daylight from the sky softly reaches this ro
 ## Configuration
 
 ```yaml
-type: custom:easy-floorplan-card
+type: custom:home-plan-card
 ambientDaylight: true
 ```
 

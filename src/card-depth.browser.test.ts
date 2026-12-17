@@ -7,7 +7,7 @@ import reporter from "../docker/fixtures/issue-321.json";
 
 afterEach(() => { document.body.innerHTML = ""; });
 async function mount(config: FloorplanCardConfig) {
-  const card = document.createElement("easy-floorplan-card");
+  const card = document.createElement("home-plan-card");
   card.style.display = "block";
   card.style.width = "600px";
   card.setConfig(config);
@@ -33,7 +33,7 @@ function frontAt(card: FloorplanCard, x: number, y: number): string | undefined 
 
 for (const rotation of [0, 90, 180, 270] as PlanRotation[]) it.each(["fixed", "swing"] as const)(`rotation ${rotation}: paints the %s pane over both halves of its sill`, async motion => {
   const card = await mount({
-    type: "custom:easy-floorplan-card", width: 400, height: 300, view: "3d", wallHeight: 100, rotation,
+    type: "custom:home-plan-card", width: 400, height: 300, view: "3d", wallHeight: 100, rotation,
     walls: [{ id: "wall", x1: 0, y1: 200, x2: 320, y2: 200 }],
     openings: [{ id: "window", type: "window", x: 160, y: 200, length: 160, angle: 0,
       motion, sash: "double", entity: "binary_sensor.window" }],

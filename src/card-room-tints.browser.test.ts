@@ -27,7 +27,7 @@ const AREAS: Area[] = [
 
 function config(extra: Partial<FloorplanCardConfig> = {}, palette?: PaletteColor[]): FloorplanCardConfig {
   return {
-    type: "custom:easy-floorplan-card",
+    type: "custom:home-plan-card",
     width: 1000,
     height: 600,
     palette,
@@ -47,7 +47,7 @@ async function mount(c: FloorplanCardConfig, darkMode = false, hostStyle = "") {
   const host = document.createElement("div");
   host.style.cssText = `width:900px;height:540px;${hostStyle}`;
   document.body.appendChild(host);
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   card.setConfig(c);
   card.hass = {
     states: {},

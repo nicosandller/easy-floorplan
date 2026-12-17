@@ -56,7 +56,7 @@ type Internals = { _selection: unknown[]; _selectionPage: string };
 const root = (editor: FloorplanCardEditor) => editor.shadowRoot!;
 
 async function mount(piece: Furniture, state = "home") {
-  const editor = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+  const editor = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
   editor.style.width = "1300px";
   editor.hass = {
     states: {
@@ -69,7 +69,7 @@ async function mount(piece: Furniture, state = "home") {
   } as unknown as FloorplanCardEditor["hass"];
 
   const config: FloorplanCardConfig = {
-    type: "custom:easy-floorplan-card",
+    type: "custom:home-plan-card",
     width: 1000,
     height: 720,
     floors: [

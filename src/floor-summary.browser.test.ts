@@ -56,9 +56,9 @@ function hassWith(s: Record<string, unknown>, reg: Record<string, unknown> = reg
 }
 
 async function mount(floors: Floor[], hass: FloorplanCard["hass"], extra: Partial<FloorplanCardConfig> = {}) {
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   card.setConfig({
-    type: "custom:easy-floorplan-card",
+    type: "custom:home-plan-card",
     width: 600,
     height: 400,
     floors,

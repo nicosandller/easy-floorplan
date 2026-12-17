@@ -2433,6 +2433,31 @@ export interface FloorplanCardConfig extends LovelaceCardConfig {
    */
   zoomControls?: boolean;
   /**
+   * Navigation in the 3D view (`navigation3d`), like a 3D viewer: dragging with
+   * the left mouse button or one finger turns the house around its centre
+   * (across the card is one full turn), the right mouse button or two fingers
+   * move it while zoomed (the right button opens no menu), and the wheel or
+   * two fingers pinch to zoom about the cursor. `true` also adds the same +/−
+   * buttons as `zoomControls`. Off by default, and it does nothing in the 2D
+   * view: a plan that reads at 1x keeps the dashboard's scroll and its
+   * one-finger swipe.
+   *
+   * It claims `touch-action: pan-y`, not `none`: a browser decides what a touch
+   * gesture means when the finger lands, so the plan has to claim something up
+   * front — but only the sideways part. A swipe up or down on the plan still
+   * scrolls the dashboard, and two fingers still reach the card.
+   *
+   * The move is clamped exactly like the zoomed plan's, so the picture never
+   * comes out of the frame and leaves a band of empty card. At 1x that limit is
+   * zero, because the whole plan already fills the frame; there is room to move
+   * as soon as the view is zoomed. The turn has no limit: it works from 1x and
+   * reserves a frame that fits the house at every angle.
+   *
+   * The camera still sees the house straight on from the isometric angle: the
+   * turn goes all the way round, the tilt does not exist yet.
+   */
+  navigation3d?: boolean;
+  /**
    * Under `overlayScale: plan`, size the overlay as though the displayed plan
    * were at least this wide (px). All overlay measures stop shrinking together.
    * Unset or zero keeps normal scaling; ignored in fixed-pixel mode.

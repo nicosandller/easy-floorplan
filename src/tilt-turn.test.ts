@@ -161,7 +161,7 @@ describe("tilt-and-turn windows (issue #409)", () => {
 describe("the card watches the tilt sensor (issue #409)", () => {
   it("re-renders when only the tilt sensor moves", () => {
     const ids = collectWatchedEntities({
-      type: "custom:easy-floorplan-card", width: 600, height: 400,
+      type: "custom:home-plan-card", width: 600, height: 400,
       walls: [], items: [], openings: [win], texts: [], furniture: [], areas: [],
     } as never);
     expect(ids.has("sensor.rotation")).toBe(true);

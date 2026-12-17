@@ -13,7 +13,7 @@ something untrue about the house. Floor plans conventionally hatch these, and th
 **`showDeadSpaces: true`** does.
 
 ```yaml
-type: custom:easy-floorplan-card
+type: custom:home-plan-card
 showDeadSpaces: true
 ```
 
@@ -352,7 +352,7 @@ dashboard will not draw.
 An entity that has dropped out no longer looks like one that is simply switched off.
 
 ```yaml
-type: custom:easy-floorplan-card
+type: custom:home-plan-card
 offlineStyle: dim      # dim (default) | strike | none
 ```
 

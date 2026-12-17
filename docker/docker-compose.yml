@@ -13,7 +13,7 @@
 # shows up here and cannot show up in dev/.
 services:
   homeassistant:
-    container_name: easy-floorplan-ha
+    container_name: home-plan-ha
     image: ghcr.io/home-assistant/home-assistant:stable
     restart: unless-stopped
     ports:
@@ -29,7 +29,7 @@ services:
       - TZ=UTC
     volumes:
       - ./config:/config
-      # The built card, served at /local/easy-floorplan-card.js. Read-only
+      # The built card, served at /local/home-plan-card.js. Read-only
       # because the build writes it and HA has no business touching it: with
       # `npm run watch` running, a save rebuilds dist/ and the file under
       # /config/www changes underneath HA the same instant.

@@ -17,7 +17,7 @@ import type { FloorItem, FloorplanCardConfig } from "./types";
 
 function config(item: Partial<FloorItem>): FloorplanCardConfig {
   return {
-    type: "custom:easy-floorplan-card",
+    type: "custom:home-plan-card",
     width: 1000,
     height: 600,
     floors: [
@@ -56,7 +56,7 @@ async function mountCard(item: Partial<FloorItem>) {
   host.style.height = "540px";
   document.body.appendChild(host);
 
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   card.setConfig(config(item));
   card.hass = hass;
   host.appendChild(card);
@@ -132,9 +132,9 @@ describe("a light's brightness badge reads percent, on the card too (issue #359)
     host.style.height = "540px";
     document.body.appendChild(host);
 
-    const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+    const card = document.createElement("home-plan-card") as FloorplanCard;
     card.setConfig({
-      type: "custom:easy-floorplan-card",
+      type: "custom:home-plan-card",
       width: 1000,
       height: 600,
       floors: [{
@@ -235,9 +235,9 @@ describe("an attribute reading is worded by HA, on the card too (issue #260)", (
     host.style.height = "540px";
     document.body.appendChild(host);
 
-    const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+    const card = document.createElement("home-plan-card") as FloorplanCard;
     card.setConfig({
-      type: "custom:easy-floorplan-card",
+      type: "custom:home-plan-card",
       width: 1000,
       height: 600,
       floors: [{
@@ -297,9 +297,9 @@ describe("a device is drawn from one instant, not two", () => {
     host.style.height = "540px";
     document.body.appendChild(host);
 
-    const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+    const card = document.createElement("home-plan-card") as FloorplanCard;
     card.setConfig({
-      type: "custom:easy-floorplan-card",
+      type: "custom:home-plan-card",
       width: 1000,
       height: 600,
       // Replay only reaches the plan from a panel that is on screen, which
@@ -399,7 +399,7 @@ describe("a picture in the badge (issue #420)", () => {
     host.style.width = "900px";
     host.style.height = "540px";
     document.body.appendChild(host);
-    const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+    const card = document.createElement("home-plan-card") as FloorplanCard;
     card.setConfig({
       ...config({ entity: "person.someone", kind: "sensor", badgeContent: "picture", ...item }),
       ...(skin ? { skin } : {}),

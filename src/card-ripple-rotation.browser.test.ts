@@ -21,7 +21,7 @@ import type { PlanRotation } from "./render";
 
 function config(rotation: PlanRotation, item: Partial<FloorItem>): FloorplanCardConfig {
   return {
-    type: "custom:easy-floorplan-card",
+    type: "custom:home-plan-card",
     width: 400,
     height: 200,
     rotation,
@@ -69,7 +69,7 @@ async function mount(rotation: PlanRotation, item: Partial<FloorItem> = {}) {
   host.style.height = "400px";
   document.body.appendChild(host);
 
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   card.setConfig(config(rotation, item));
   card.hass = hass;
   host.appendChild(card);

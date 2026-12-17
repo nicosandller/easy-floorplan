@@ -19,7 +19,7 @@ try {
   page.on('pageerror', e => errors.push(e.message));
   assert(server.resolvedUrls?.local[0]);
   await page.goto(`${server.resolvedUrls.local[0]}docker/3d-preview.html`);
-  const card = page.locator('easy-floorplan-card');
+  const card = page.locator('home-plan-card');
   const control = name => card.getByRole('button', { name, exact: true });
   await control('Rotate right').waitFor();
   const layout = async () => {
@@ -34,7 +34,7 @@ try {
   };
   const measureTurn = async () => {
     const motion = page.evaluate(() => new Promise(resolve => {
-      const c = /** @type {any} */ (document.querySelector('easy-floorplan-card'));
+      const c = /** @type {any} */ (document.querySelector('home-plan-card'));
       const started = performance.now(), frames = [];
       let seen = false;
       function sample() {
@@ -72,7 +72,7 @@ try {
       const due = [...callbacks.values()];
       callbacks.clear();
       due.forEach(cb => cb());
-      await /** @type {any} */ (document.querySelector('easy-floorplan-card')).updateComplete;
+      await /** @type {any} */ (document.querySelector('home-plan-card')).updateComplete;
     };
   });
   await card.screenshot({ path: resolve(output, 'rotation-start.png') });

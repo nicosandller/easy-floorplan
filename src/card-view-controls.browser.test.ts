@@ -13,7 +13,7 @@ beforeEach(() => {
 afterEach(() => { document.body.replaceChildren(); vi.restoreAllMocks(); });
 
 async function mount(extra: Partial<FloorplanCardConfig> = {}) {
-  const config = { ...emptyConfig("custom:easy-floorplan-card"), width: 600, height: 400,
+  const config = { ...emptyConfig("custom:home-plan-card"), width: 600, height: 400,
     view: "3d", wallHeight: 100, furniture3d: true, showViewControls: true, wallOpacity: .4, ...extra } as FloorplanCardConfig;
   const floor = getFloors(config)[0];
   floor.walls = [{id:"north",x1:70,y1:70,x2:530,y2:70}];
@@ -22,7 +22,7 @@ async function mount(extra: Partial<FloorplanCardConfig> = {}) {
   floor.furniture = [{ id:"table",type:"table",x:190,y:170,w:80,h:60,tap_action:{action:"fire-dom-event"} }];
   floor.items = [{ id:"lamp",kind:"light",entity:"light.lamp",x:260,y:270,glow:true,tap_action:{action:"fire-dom-event"} }];
   config.floors = [floor];
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   card.style.cssText = "display:block;width:760px;--primary-text-color:#334455;--card-background-color:#fafafa";
   card.setConfig(config);
   document.body.append(card);

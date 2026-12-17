@@ -20,9 +20,9 @@ type TraceState = {
 };
 
 async function mount() {
-  const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+  const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
   ed.hass = { states: {}, entities: {} } as FloorplanCardEditor["hass"];
-  ed.setConfig({ type: "custom:easy-floorplan-card", width: 1000, height: 600, defaultFloor: "f1",
+  ed.setConfig({ type: "custom:home-plan-card", width: 1000, height: 600, defaultFloor: "f1",
     floors: ["f1", "f2"].map((id) => ({ id, name: id, walls: [], openings: [], items: [], texts: [], furniture: [], trackers: [], areas: [] })) });
   document.body.append(ed);
   await ed.updateComplete;

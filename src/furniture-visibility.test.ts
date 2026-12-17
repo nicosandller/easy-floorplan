@@ -765,7 +765,7 @@ describe("furniture-visibility", () => {
 
     it("detects time conditions in config with hasTimeConditions", () => {
       const configWithTime: FloorplanCardConfig = {
-        type: "custom:easy-floorplan-card",
+        type: "custom:home-plan-card",
         floors: [
           {
             id: "f1",
@@ -787,7 +787,7 @@ describe("furniture-visibility", () => {
       expect(hasTimeConditions(configWithTime)).toBe(true);
 
       const configWithoutTime: FloorplanCardConfig = {
-        type: "custom:easy-floorplan-card",
+        type: "custom:home-plan-card",
         floors: [
           {
             id: "f1",
@@ -1045,7 +1045,7 @@ describe("furniture-visibility", () => {
 
     it("detects location conditions in config with hasLocationConditions", () => {
       const configWithLocation: FloorplanCardConfig = {
-        type: "custom:easy-floorplan-card",
+        type: "custom:home-plan-card",
         floors: [
           {
             id: "f1",
@@ -1096,7 +1096,7 @@ describe("furniture-visibility", () => {
   describe("collectConditionMediaQueries", () => {
     it("extracts unique media query strings from card config", () => {
       const config: FloorplanCardConfig = {
-        type: "custom:easy-floorplan-card",
+        type: "custom:home-plan-card",
         floors: [
           {
             id: "f1",
@@ -1127,7 +1127,7 @@ describe("furniture-visibility", () => {
 
     it("extracts media queries from single-floor plans without config.floors", () => {
       const config = {
-        type: "custom:easy-floorplan-card",
+        type: "custom:home-plan-card",
         furniture: [
           {
             id: "car",
@@ -1149,7 +1149,7 @@ describe("furniture-visibility", () => {
   describe("device visibility (issue #407)", () => {
     const deviceConfig = (visibility: VisibilityCondition[]): FloorplanCardConfig =>
       ({
-        type: "custom:easy-floorplan-card",
+        type: "custom:home-plan-card",
         floors: [
           {
             id: "f1",

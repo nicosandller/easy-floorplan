@@ -5,7 +5,7 @@ import { rectAreaSideWalls } from "./editor-geometry";
 import {
   areaLabelPoint, areaLabelSize, isRailing, openingDefaultOpen, planRotationTransform,
   RAILING_WEIGHT, renderFurniture, renderOpening, renderWallMask, rotatedCanvasSize,
-  rotatePlanPoint, wallThickness, type OpeningStyle, type PlanRotation,
+  rotatePlanPoint, wallThickness, type OpeningStyle,
 } from "./render";
 import {
   elevationShift, furnitureSolid, FURNITURE_HEIGHT_FRACTION, OUTDOOR_WALL_HEIGHT_MULTIPLIER,
@@ -42,7 +42,7 @@ export interface LineArtExport {
 export function createLineArtSvg(
   c: FloorplanCardConfig,
   floor: Floor,
-  rot: PlanRotation,
+  rot: number,
   hass?: HomeAssistant | RenderHass
 ): LineArtExport {
   const width = Math.max(1, cssNumber(c.width, DEFAULT_WIDTH));
@@ -157,7 +157,7 @@ export function createLineArtSvg(
 export function downloadLineArtSvg(
   c: FloorplanCardConfig,
   floor: Floor,
-  rot: PlanRotation,
+  rot: number,
   hass?: HomeAssistant | RenderHass
 ): void {
   const result = createLineArtSvg(c, floor, rot, hass);

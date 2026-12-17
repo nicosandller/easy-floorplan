@@ -5,7 +5,7 @@ import type { FloorplanCardConfig } from "./types";
 
 function config(extra: Partial<FloorplanCardConfig> = {}): FloorplanCardConfig {
   return {
-    type: "custom:easy-floorplan-card", width: 1000, height: 600,
+    type: "custom:home-plan-card", width: 1000, height: 600,
     overlayScale: "plan", overlayMinWidth: 800,
     floors: [{ id: "ground", name: "Ground", walls: [], openings: [], items: [], texts: [], furniture: [], trackers: [],
       areas: [{ id: "room", name: "Room", labelSize: 20,
@@ -18,7 +18,7 @@ async function mount(extra: Partial<FloorplanCardConfig> = {}) {
   const host = document.createElement("div");
   host.style.cssText = "width: 500px; height: 1200px";
   document.body.append(host);
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   card.setConfig(config(extra));
   card.hass = { states: {}, entities: {} } as FloorplanCard["hass"];
   host.append(card);

@@ -5,7 +5,7 @@ import { LINE_INK } from "./line-art";
 import { emptyConfig, getFloors, type HomeAssistant } from "./types";
 
 function fixture() {
-  const config = emptyConfig("custom:easy-floorplan-card");
+  const config = emptyConfig("custom:home-plan-card");
   config.width = 700;
   config.height = 480;
   config.view = "3d";

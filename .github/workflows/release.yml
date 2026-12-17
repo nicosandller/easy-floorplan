@@ -39,4 +39,4 @@ jobs:
       - name: Attach bundle to release
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/easy-floorplan-card.js
+          files: dist/home-plan-card.js

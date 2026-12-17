@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import { findSourceCard, loadFloorplanSource, composeFloorplanSource } from "./floorplan-source";
 import type { FloorplanCardConfig, HomeAssistant } from "./types";
 import type { AreaFloorplanCardConfig } from "./area-types";
-const base: FloorplanCardConfig = {type:'custom:easy-floorplan-card',width:1000,height:600,view:'2d',showViewControls:true,
+const base: FloorplanCardConfig = {type:'custom:home-plan-card',width:1000,height:600,view:'2d',showViewControls:true,
  floors:[{id:'ground',name:'Ground',walls:[],items:[]},{id:'up',name:'Upstairs',walls:[],items:[]}] as unknown as FloorplanCardConfig['floors']};
-const local: AreaFloorplanCardConfig = {type:'custom:easy-floorplan-area-card',source:{dashboard:'home',view:'house'},view:'3d',showViewControls:false};
+const local: AreaFloorplanCardConfig = {type:'custom:home-plan-area-card',source:{dashboard:'home',view:'house'},view:'3d',showViewControls:false};
 describe('shared whole floorplans', () => {
  it('finds original cards in stacks, conditional cards and sections', () => {
   const dashboard={views:[{path:'house',sections:[{cards:[{type:'vertical-stack',cards:[{type:'conditional',card:base}]}]}]}]};

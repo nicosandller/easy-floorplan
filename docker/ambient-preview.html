@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Easy Floorplan · Ambient daylight regression preview</title>
+<title>Home Plan · Ambient daylight regression preview</title>
 <style>
   :root { font: 15px system-ui; color: #edf3fa; background: #101821; color-scheme: dark; }
   body { max-width: 1260px; margin: 32px auto; padding: 0 24px; }
@@ -13,7 +13,7 @@
   main { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 28px; }
   article { border: 1px solid #3b4b5e; border-radius: 12px; padding: 18px; background: #172231; }
   article p { min-height: 70px; margin: 0 0 12px; }
-  easy-floorplan-card { display: block; --primary-text-color: #e2eaf3; --secondary-text-color: #b7c6d8; --card-background-color: #101821; }
+  home-plan-card { display: block; --primary-text-color: #e2eaf3; --secondary-text-color: #b7c6d8; --card-background-color: #101821; }
   footer { margin-top: 20px; color: #a7b8cb; line-height: 1.55; }
   @media (max-width: 850px) { main { grid-template-columns: 1fr; } article p { min-height: 0; } }
 </style>
@@ -21,9 +21,9 @@
 <h1>Ambient daylight, walls and room labels</h1>
 <p>Simulated daytime entities. Ambient daylight is on; directional sunlight is off.</p>
 <main>
-  <article><h2>1. Solid partition</h2><p>A single Area spans both rooms. Light should stop at the internal wall.</p><easy-floorplan-card id="solid"></easy-floorplan-card></article>
-  <article><h2>2. Open floor, two Areas</h2><p>A label boundary crosses the floor. Light should continue across it.</p><easy-floorplan-card id="labels"></easy-floorplan-card></article>
-  <article><h2>3. Unlabelled porch</h2><p>Only the kitchen has an Area. Sky light should enter at the porch window and pass through the open door.</p><easy-floorplan-card id="porch"></easy-floorplan-card></article>
+  <article><h2>1. Solid partition</h2><p>A single Area spans both rooms. Light should stop at the internal wall.</p><home-plan-card id="solid"></home-plan-card></article>
+  <article><h2>2. Open floor, two Areas</h2><p>A label boundary crosses the floor. Light should continue across it.</p><home-plan-card id="labels"></home-plan-card></article>
+  <article><h2>3. Unlabelled porch</h2><p>Only the kitchen has an Area. Sky light should enter at the porch window and pass through the open door.</p><home-plan-card id="porch"></home-plan-card></article>
 </main>
 <footer>These are synthetic regression fixtures, not the reporter's configuration. Each plan has the same outside window on the left.</footer>
 <script type="module">
@@ -31,7 +31,7 @@
   customElements.define('ha-icon', class extends HTMLElement {});
   const rectangle = (x, w) => [{x,y:20},{x:x+w,y:20},{x:x+w,y:320},{x,y:320}];
   const base = {
-    type:'custom:easy-floorplan-card',width:440,height:340,skin:'tron',
+    type:'custom:home-plan-card',width:440,height:340,skin:'tron',
     ambientDaylight:true,sunlight:false,sunDimming:false,
     walls:[['n',20,20,420,20],['e',420,20,420,320],['s',420,320,20,320],['w',20,320,20,20]]
       .map(([id,x1,y1,x2,y2])=>({id,x1,y1,x2,y2})),

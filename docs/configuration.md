@@ -30,7 +30,7 @@ quotes when saving while retaining the required quotes around `'y'`.
 
 | Option       | Type     | Default            | Description                                  |
 | ------------ | -------- | ------------------ | -------------------------------------------- |
-| `type`       | string   | —                  | `custom:easy-floorplan-card`                 |
+| `type`       | string   | —                  | `custom:home-plan-card`                 |
 | `title`      | string   | —                  | Optional card header.                        |
 | `width`      | number   | `1000`             | Virtual canvas width, in canvas units.       |
 | `height`     | number   | `600`              | Virtual canvas height, in canvas units.      |
@@ -72,6 +72,7 @@ quotes when saving while retaining the required quotes around `'y'`.
 | `overlayMinWidth` | number | — | Minimum displayed plan width (px) used to size the overlay under `plan`; 0 disables it. See [Minimum overlay size](appearance.md#minimum-overlay-size). |
 | `zoomedOverlayScale` | number \| `auto` | `1` | Overlay size while zoomed in to a room, as a multiple of its size at full plan. `auto` grows badges with the room instead — bigger by exactly the room's own zoom factor, so a focused room reads larger while its devices crowd each other no worse than at full plan, which no fixed multiplier can express because the fitted zoom differs room by room. `1` — the default — holds badges, labels and text at the size they have unzoomed, which is what zooming has always done. Raise it for a wall tablet read at arm's length, lower it to get a dense room's badges out of the way. Applies to the whole overlay so a badge and its label scale as one thing, and does nothing at full plan. |
 | `roomFocus`  | boolean \| object | — | Walk the zoom from room to room. `true` adds previous/next controls and lets the arrow keys move between rooms — the only way to zoom a room without a pointer, since a room that merely zooms is not a tab stop. As an object: `controls` (default `true`), `interval` seconds to dwell on each room before moving on (2–600, omitted means it only moves when asked), and `rooms` naming the visiting order. Any tap or key press restarts the dwell. See [Moving between rooms](appearance.md#moving-between-rooms). |
+| `navigation3d` | boolean | `false` | Navigation in the 3D view, like a 3D viewer: drag with the left button or one finger to turn the house (a drag across the card is one full turn); right-drag or two fingers move it while zoomed (the right one opens no menu); the plain wheel or a pinch zooms about the cursor, from 1× to 10×. Adds the same +/− buttons as `zoomControls`, and Escape returns to the whole plan at its configured angle. Moving is clamped like the zoomed plan's, so the picture never leaves the frame; at 1× that limit is zero. It claims only the sideways part of a touch gesture (`touch-action: pan-y`), so a swipe up or down on the plan still scrolls the dashboard; it does nothing in the 2D view. See [Navigating the 3D view](appearance.md#navigating-the-3d-view). |
 | `zoomControls` | boolean | `false` | Adds +/− buttons that zoom in steps of 1.5× about the middle of the view (up to 10×) and hold that level, lets the zoomed plan be dragged around with a mouse or one finger, and makes Ctrl+wheel (or a trackpad pinch) zoom about the cursor. Starts from a zoomed room when there is one. Escape and the zoom-out button return to the whole plan. See [Zoom buttons and dragging](appearance.md#zoom-buttons-and-dragging). |
 | `background` | string   | skin / card bg     | Canvas background color (CSS / hex). Overrides the skin's paper. |
 | `palette`    | Palette[]| —                  | Named colours for this plan, referenced from any colour field as `var(--fp-color-<name>)`. See [Named colors](appearance.md#named-colors). |
@@ -196,7 +197,7 @@ a width fallback to keep the plan visible when the WebView cannot use its normal
 height-aware sizing.
 
 The comparison below reproduces this layout failure, consistent with the symptoms
-in [issue #339](https://github.com/nicosandller/easy-floorplan/issues/339). It uses
+in [issue #339](https://github.com/motaviegas/home-plan/issues/339). It uses
 Chromium with missing CSS support simulated; the cause on the reporter's Android
 device still needs confirmation.
 
@@ -738,7 +739,7 @@ areas:
 ## Example
 
 ```yaml
-type: custom:easy-floorplan-card
+type: custom:home-plan-card
 title: Living Room
 width: 1000
 height: 600

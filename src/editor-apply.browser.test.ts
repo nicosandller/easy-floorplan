@@ -15,7 +15,7 @@ import { APPLY_NEW_CARD } from "./editor-save";
 import type { FloorplanCardConfig } from "./types";
 
 const CONFIG: FloorplanCardConfig = {
-  type: "custom:easy-floorplan-card",
+  type: "custom:home-plan-card",
   width: 1000,
   height: 600,
   floors: [
@@ -45,7 +45,7 @@ async function mountInDialog(isNew: boolean) {
   document.body.appendChild(dialog);
   const shadow = dialog.attachShadow({ mode: "open" });
 
-  const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+  const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
   ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
   ed.setConfig(CONFIG);
   shadow.appendChild(ed);

@@ -21,7 +21,7 @@ const curtain: Furniture = {
 };
 
 const config = (): FloorplanCardConfig => ({
-  type: "custom:easy-floorplan-card", width: 500, height: 200,
+  type: "custom:home-plan-card", width: 500, height: 200,
   floors: [{ id: "f1", name: "Floor 1", walls: [], openings: [], items: [], texts: [],
     furniture: [curtain], trackers: [], areas: [] }],
 } as unknown as FloorplanCardConfig);
@@ -35,7 +35,7 @@ const hass = {
 
 describe("centre curtain (issue #196)", () => {
   it("keeps its tap icon on a gathered half, not over the gap", async () => {
-    const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+    const card = document.createElement("home-plan-card") as FloorplanCard;
     card.style.display = "block";
     card.style.width = "500px";
     card.setConfig(config());
@@ -51,7 +51,7 @@ describe("centre curtain (issue #196)", () => {
   });
 
   it("previews as the pair in the editor, at full size", async () => {
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = hass as unknown as FloorplanCardEditor["hass"];
     ed.setConfig(config());
     document.body.append(ed);

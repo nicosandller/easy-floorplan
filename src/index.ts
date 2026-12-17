@@ -9,25 +9,25 @@ export { FloorplanCard, AreaFloorplanCard };
 const w = window as unknown as { customCards?: unknown[] };
 w.customCards = w.customCards || [];
 w.customCards.push({
-  type: "easy-floorplan-card",
-  name: "Easy Floorplan",
+  type: "home-plan-card",
+  name: "Home Plan",
   description:
     "Draw a floorplan with walls, doors, windows, furniture and text, then place device/light controls with a visual editor.",
   preview: true,
-  documentationURL: "https://github.com/nicosandller/easy-floorplan",
+  documentationURL: "https://github.com/motaviegas/home-plan",
 });
 
 w.customCards.push({
-  type: "easy-floorplan-area-card",
-  name: "Easy Floorplan Area",
+  type: "home-plan-area-card",
+  name: "Home Plan Area",
   description: "Share an existing floorplan with independent view settings. Configure the source in YAML.",
   preview: false,
-  documentationURL: "https://github.com/nicosandller/easy-floorplan/blob/main/docs/shared-floorplan.md",
+  documentationURL: "https://github.com/motaviegas/home-plan/blob/main/docs/shared-floorplan.md",
 });
 
 // eslint-disable-next-line no-console
 console.info(
-  `%c EASY-FLOORPLAN %c ${version} `,
+  `%c HOME-PLAN %c ${version} `,
   "background:#03a9f4;color:#fff",
   "color:#03a9f4"
 );

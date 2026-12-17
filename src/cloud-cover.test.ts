@@ -20,7 +20,7 @@ import { getReplayWatchedEntities } from "./replay-history/replay-utils";
 
 function config(extra: Partial<FloorplanCardConfig> = {}): FloorplanCardConfig {
   return {
-    type: "custom:easy-floorplan-card",
+    type: "custom:home-plan-card",
     width: 100,
     height: 100,
     walls: [],

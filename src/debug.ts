@@ -76,14 +76,14 @@ export function createDebugLogger(prefix: string, options: DebugLoggerOptions): 
     if (prev && prev.text === text) {
       prev.count += 1;
       if (prev.count % options.repeatSummaryEvery === 0) {
-        console.log(`[easy-floorplan:${prefix}] ${label} (same payload repeated ${prev.count}x)`);
+        console.log(`[home-plan:${prefix}] ${label} (same payload repeated ${prev.count}x)`);
       }
       return;
     }
     if (prev && prev.count > 1) {
-      console.log(`[easy-floorplan:${prefix}] ${label} (same payload repeated ${prev.count}x)`);
+      console.log(`[home-plan:${prefix}] ${label} (same payload repeated ${prev.count}x)`);
     }
     logState.set(label, { text, count: 1 });
-    console.log(`[easy-floorplan:${prefix}] ${label}`, text);
+    console.log(`[home-plan:${prefix}] ${label}`, text);
   };
 }

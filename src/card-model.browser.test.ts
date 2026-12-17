@@ -3,9 +3,9 @@ import "./floorplan-card";
 import type { FloorplanCard } from "./floorplan-card";
 import type { FloorplanCardConfig } from "./types";
 async function mount(extra: Partial<FloorplanCardConfig> = {}) {
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   card.style.width = "800px";
-  card.setConfig({ type: "custom:easy-floorplan-card", width: 400, height: 400, view: "3d", wallHeight: 120, furniture3d: true,
+  card.setConfig({ type: "custom:home-plan-card", width: 400, height: 400, view: "3d", wallHeight: 120, furniture3d: true,
     walls: [], openings: [], items: [], furniture: [{ id: "shelf", type: "cornerShelf", x: 200, y: 200, w: 60, h: 60 }], ...extra } as FloorplanCardConfig);
   document.body.append(card);
   await card.updateComplete;
@@ -51,7 +51,7 @@ it("changes the furniture cut without changing the walls", async () => {
   const wall = root.querySelector('.fp-iso-wall')!.innerHTML;
   expect(root.querySelectorAll('.fp-iso-furniture[data-id="shelf"]')).toHaveLength(7);
   const card = root.host as FloorplanCard;
-  card.setConfig({ type: "custom:easy-floorplan-card", width: 400, height: 400, view: "3d",
+  card.setConfig({ type: "custom:home-plan-card", width: 400, height: 400, view: "3d",
     furniture3d: true, furniture: [{ id: "shelf", type: "cornerShelf", x: 200, y: 200, w: 60, h: 60 }],
     ...config, furnitureSectionHeight: 60 });
   await card.updateComplete;
@@ -119,7 +119,7 @@ it.each([0, 90, 180, 270] as const)("places elevated models within the frame and
     }
   }
   const card = root.host as FloorplanCard;
-  card.setConfig({ type: "custom:easy-floorplan-card", width: 400, height: 400, view: "3d", furniture3d: true,
+  card.setConfig({ type: "custom:home-plan-card", width: 400, height: 400, view: "3d", furniture3d: true,
     ...settings, furnitureSectionHeight: 30 } as FloorplanCardConfig);
   await card.updateComplete;
   expect(root.querySelectorAll('.fp-iso-furniture')).toHaveLength(0);

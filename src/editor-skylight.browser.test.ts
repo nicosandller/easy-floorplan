@@ -23,7 +23,7 @@ const WALL = { id: "w1", x1: 0, y1: 300, x2: 1000, y2: 300 };
 
 function config(): FloorplanCardConfig {
   return {
-    type: "custom:easy-floorplan-card",
+    type: "custom:home-plan-card",
     width: 1000,
     height: 600,
     grid: 20,
@@ -68,7 +68,7 @@ async function mountEditor() {
   host.style.width = "900px";
   document.body.appendChild(host);
 
-  const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+  const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
   ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
   ed.setConfig(config());
   host.appendChild(ed);

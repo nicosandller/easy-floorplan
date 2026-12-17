@@ -6,7 +6,7 @@ import { FloorplanCard } from "./floorplan-card";
 import { loadFloorplanSource } from "./floorplan-source";
 import type { HomeAssistant } from "./types";
 
-@customElement("easy-floorplan-area-card")
+@customElement("home-plan-area-card")
 export class AreaFloorplanCard extends LitElement {
   @property({ attribute: false }) public hass?: HomeAssistant;
   @state() private _error?: string;
@@ -18,8 +18,8 @@ export class AreaFloorplanCard extends LitElement {
   private _unsubscribe?: () => void;
   private _connection?: HomeAssistant["connection"];
   private _card = new FloorplanCard();
-  static styles = css`:host { display:block; height:100%; } easy-floorplan-card { display:block; height:100%; } ha-card { padding:16px; }`;
-  static getStubConfig() { return { type: "custom:easy-floorplan-area-card", source: { view: "" } }; }
+  static styles = css`:host { display:block; height:100%; } home-plan-card { display:block; height:100%; } ha-card { padding:16px; }`;
+  static getStubConfig() { return { type: "custom:home-plan-area-card", source: { view: "" } }; }
   getCardSize() { return this._card.getCardSize(); }
   getGridOptions() { return this._card.getGridOptions(); }
   public setConfig(config: FloorplanCardConfig): void {
@@ -73,7 +73,7 @@ export class AreaFloorplanCard extends LitElement {
       const resolved = await loadFloorplanSource(this.hass, raw);
       if (request !== this._request) return;
       const config = resolved;
-      config.type = "custom:easy-floorplan-card";
+      config.type = "custom:home-plan-card";
       this._card.setConfig(config);
       this._config = config;
     } catch (error) {

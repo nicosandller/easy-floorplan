@@ -5,18 +5,18 @@ import "./index";
 import type { AreaFloorplanCard } from "./area-card";
 import type { HomeAssistant } from "./types";
 
-const source = (): import("./types").FloorplanCardConfig => ({ type: "custom:easy-floorplan-card", width: 400, height: 200,
+const source = (): import("./types").FloorplanCardConfig => ({ type: "custom:home-plan-card", width: 400, height: 200,
   areas: [{ id: "room", points: [{ x: 0, y: 0 }, { x: 180, y: 0 }, { x: 180, y: 180 }, { x: 0, y: 180 }] }],
   walls: [{ id: "wall", x1: 0, y1: 0, x2: 400, y2: 0 }],
   items: [{ id: "inside", kind: "light", entity: "light.inside", x: 50, y: 50 },
     { id: "outside", kind: "light", entity: "light.outside", x: 300, y: 50 }],
 });
-const local = (view: "2d" | "3d" = "2d"): FloorplanCardConfig => ({ type: "custom:easy-floorplan-area-card", view,
+const local = (view: "2d" | "3d" = "2d"): FloorplanCardConfig => ({ type: "custom:home-plan-area-card", view,
   source: { dashboard: "lovelace-home", view: "house" },
 } as FloorplanCardConfig);
 const configOf = (card: AreaFloorplanCard) => (card as unknown as { _config?: FloorplanCardConfig })._config;
 function host(callWS = vi.fn().mockResolvedValue({ views: [{ path: "house", cards: [source()] }] })) {
-  const card = document.createElement("easy-floorplan-area-card") as AreaFloorplanCard;
+  const card = document.createElement("home-plan-area-card") as AreaFloorplanCard;
   const hass = { callWS, states: {}, entities: {}, formatEntityState: (s: { state: string }) => s.state } as unknown as HomeAssistant;
   card.hass = hass;
   return { card, hass, callWS };
@@ -79,11 +79,11 @@ describe("source card", () => {
 
 it('registers a second card while leaving the original editor available', async () => {
  const registrations=(window as any).customCards;
- expect(registrations.find((c:any)=>c.type==='easy-floorplan-area-card').preview).toBe(false);
- expect(registrations.some((c:any)=>c.type==='easy-floorplan-card')).toBe(true);
- const original=customElements.get('easy-floorplan-card') as any;
- expect((await original.getConfigElement()).tagName).toBe('EASY-FLOORPLAN-CARD-EDITOR');
- const area=customElements.get('easy-floorplan-area-card') as any;
+ expect(registrations.find((c:any)=>c.type==='home-plan-area-card').preview).toBe(false);
+ expect(registrations.some((c:any)=>c.type==='home-plan-card')).toBe(true);
+ const original=customElements.get('home-plan-card') as any;
+ expect((await original.getConfigElement()).tagName).toBe('HOME-PLAN-CARD-EDITOR');
+ const area=customElements.get('home-plan-area-card') as any;
  expect(area.getConfigElement).toBeUndefined();
 });
 

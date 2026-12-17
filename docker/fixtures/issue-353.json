@@ -1,5 +1,5 @@
 {
-  "type": "custom:easy-floorplan-card",
+  "type": "custom:home-plan-card",
   "width": 400,
   "height": 300,
   "floorSwitcher": {

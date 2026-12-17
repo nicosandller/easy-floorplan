@@ -4,17 +4,17 @@ import "./editor";
 import type { FloorplanCardEditor } from "./editor";
 import type { FloorplanCardConfig } from "./types";
 
-const THICKNESS_KEY = "easy-floorplan:wall-thickness";
+const THICKNESS_KEY = "home-plan:wall-thickness";
 let savedThickness: string | null;
 
 async function mountEditor() {
   const host = document.createElement("div");
   host.style.width = "900px";
   document.body.appendChild(host);
-  const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+  const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
   ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
   ed.setConfig({
-    type: "custom:easy-floorplan-card", width: 1000, height: 600, grid: 20, snap: 0,
+    type: "custom:home-plan-card", width: 1000, height: 600, grid: 20, snap: 0,
     floors: [{ id: "f1", name: "Ground floor", walls: [], openings: [], items: [],
       texts: [], furniture: [], trackers: [], areas: [] }],
   });
@@ -85,7 +85,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  for (const ed of document.querySelectorAll("easy-floorplan-card-editor")) {
+  for (const ed of document.querySelectorAll("home-plan-card-editor")) {
     const src = ed.shadowRoot?.querySelector("g.trace image")?.getAttribute("href");
     if (src) URL.revokeObjectURL(src);
   }

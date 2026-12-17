@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Easy Floorplan · Live line art</title>
+<title>Home Plan · Live line art</title>
 <style>
   :root { font: 15px system-ui, sans-serif; color: #283a43; background: #e9efed;
     --primary-text-color: #283a43; --card-background-color: #fff; --secondary-background-color: #f0f4f3;
@@ -19,10 +19,10 @@
   select, button { font: inherit; padding: 9px 14px; border: 1px solid var(--divider-color); border-radius: 8px; background: var(--card-background-color); color: inherit; cursor: pointer; }
   button[aria-pressed="true"] { border-color: var(--primary-color); }
   main { background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 16px; overflow: hidden; box-shadow: 0 16px 48px #15352808; }
-  easy-floorplan-card { display: block; }
+  home-plan-card { display: block; }
   .note { font-size: 13px; color: var(--secondary-text-color); }
 </style>
-<div class="eyebrow">Easy Floorplan / live appearance</div>
+<div class="eyebrow">Home Plan / live appearance</div>
 <h1>Your home. A clearer view.</h1>
 <p>Clean architectural lines, with your home still live. Switch the appearance,
   explore another angle, or tap a room to take a closer look.</p>
@@ -31,7 +31,7 @@
   <button id="door" aria-pressed="false">Entry door · Closed</button>
   <label>Theme <select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
 </nav>
-<main><easy-floorplan-card></easy-floorplan-card></main>
+<main><home-plan-card></home-plan-card></main>
 <p class="note">Interactive demo with simulated devices. Tap the lamp to switch it or the entry door to open it.
   View controls are part of the card; your saved layout stays the same.</p>
 <script type="module">
@@ -80,9 +80,9 @@
   upper.areas[0].name='Bedroom'; upper.areas[1].name='Dressing room';
   upper.furniture=[{id:'bed',type:'bed',x:220,y:200,w:125,h:150},{id:'wardrobe',type:'wardrobe',x:510,y:140,w:170,h:65}];
   upper.items=[];
-  const config={type:'custom:easy-floorplan-card',width:700,height:480,showViewControls:true,showExport:true,
+  const config={type:'custom:home-plan-card',width:700,height:480,showViewControls:true,showExport:true,
     view:'3d',appearance:'line-art',wallHeight:55,wallOpacity:.65,overlayScale:'plan',overlayMinWidth:560,floors:[ground,upper]};
-  const card=document.querySelector('easy-floorplan-card');
+  const card=document.querySelector('home-plan-card');
   let light=true, door=false;
   const update=()=> {
     card.setConfig(config);

@@ -30,9 +30,9 @@ async function settle(editor: FloorplanCardEditor) {
 }
 
 async function mount() {
-  const editor = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+  const editor = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
   editor.style.width = "1300px";
-  editor.setConfig({ type: "custom:easy-floorplan-card", width: 1000, height: 720,
+  editor.setConfig({ type: "custom:home-plan-card", width: 1000, height: 720,
     floors: [{ id: "floor", name: "Ground", walls: [], openings: [], items: [], texts: [], trackers: [], areas: [],
       furniture: [{ id: "stairs", type: "stairs", x: 200, y: 200, w: 80, h: 140 }] }],
   });

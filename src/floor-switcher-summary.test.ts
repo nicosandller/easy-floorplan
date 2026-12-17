@@ -25,9 +25,9 @@ function createMockHass(states: Record<string, any> = {}): HomeAssistant {
 }
 
 async function mountCard(config: Partial<FloorplanCardConfig>, hassStates: Record<string, any> = {}) {
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   card.setConfig({
-    type: "custom:easy-floorplan-card",
+    type: "custom:home-plan-card",
     width: 600,
     height: 400,
     ...config,

@@ -13,11 +13,11 @@ async function mount(
   rotation = 0,
   extra: Partial<FloorplanCardConfig> = {},
 ) {
-  const card = document.createElement("easy-floorplan-card");
+  const card = document.createElement("home-plan-card");
   card.style.display = "block";
   card.style.width = "400px";
   card.setConfig({
-    type: "custom:easy-floorplan-card", width: 500, height: 400, view, rotation,
+    type: "custom:home-plan-card", width: 500, height: 400, view, rotation,
     wallHeight: 100, furniture3d: true, ...extra, walls: [], openings: [], items: [], texts: [], trackers: [],
     furniture: [{ id: "table", type: "table", x: 220, y: 170, w: 130, h: 90, ...piece }],
     areas: [{ id: "room", points: [{ x: 120, y: 80 }, { x: 380, y: 80 },
@@ -258,7 +258,7 @@ describe("hiding the furniture action icon (#362)", () => {
   });
 
   it("3D house view: roofs and the house beside a hidden piece leave its drawing tappable", async () => {
-    const card = document.createElement("easy-floorplan-card");
+    const card = document.createElement("home-plan-card");
     card.style.display = "block";
     card.style.width = "400px";
     const seq = Math.random().toString(36).slice(2);
@@ -266,7 +266,7 @@ describe("hiding the furniture action icon (#362)", () => {
       [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
     const empty = { openings: [], items: [], trackers: [], texts: [] };
     card.setConfig({
-      type: "custom:easy-floorplan-card", width: 500, height: 400, view: "3d", wallHeight: 60, furniture3d: true,
+      type: "custom:home-plan-card", width: 500, height: 400, view: "3d", wallHeight: 60, furniture3d: true,
       defaultFloor: `garden-${seq}`,
       floors: [
         {
@@ -301,7 +301,7 @@ describe("hiding the furniture action icon (#362)", () => {
   });
 
   it("a hidden staircase still changes floor when tapped", async () => {
-    const card = document.createElement("easy-floorplan-card");
+    const card = document.createElement("home-plan-card");
     card.style.display = "block";
     card.style.width = "400px";
     const floor = (id: string, furniture: Partial<Furniture>[]) => ({
@@ -312,7 +312,7 @@ describe("hiding the furniture action icon (#362)", () => {
     // Fresh floor ids: the card remembers the last floor per set of ids.
     const seq = Math.random().toString(36).slice(2);
     card.setConfig({
-      type: "custom:easy-floorplan-card", width: 500, height: 400,
+      type: "custom:home-plan-card", width: 500, height: 400,
       floors: [floor(`g-${seq}`, [{ goToFloor: "up", showIcon: false }]), floor(`u-${seq}`, [])],
     } as unknown as FloorplanCardConfig);
     card.hass = { states: {}, entities: {} } as FloorplanCard["hass"];

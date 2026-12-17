@@ -74,8 +74,8 @@ describe("snapToGridPercent / gridPercentToSnap", () => {
 
 describe("emptyConfig", () => {
   it("produces a blank, valid single-floor config", () => {
-    const c = emptyConfig("custom:easy-floorplan-card");
-    expect(c.type).toBe("custom:easy-floorplan-card");
+    const c = emptyConfig("custom:home-plan-card");
+    expect(c.type).toBe("custom:home-plan-card");
     expect(c.width).toBe(1000);
     expect(c.height).toBe(600);
     expect(c.grid).toBe(20);

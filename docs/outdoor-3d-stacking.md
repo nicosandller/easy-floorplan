@@ -74,7 +74,7 @@ Technical design specification for implementing outdoor courtyard areas, multi-f
 
 ## 3. Implementation Status & Feature Matrix
 
-All core phases have been fully implemented, verified, and integrated into `easy-floorplan`:
+All core phases have been fully implemented, verified, and integrated into `home-plan`:
 
 - [x] **Phase 1 — Outdoor Courtyard & Custom Zones**:
   - `isOutdoor?: boolean` floor toggle in config and visual editor.

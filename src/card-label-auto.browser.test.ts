@@ -36,9 +36,9 @@ async function mount(items: FloorItem[], walls: Wall[] = [], extra: Partial<Floo
   host.style.height = "600px";
   document.body.appendChild(host);
 
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   card.setConfig({
-    type: "custom:easy-floorplan-card",
+    type: "custom:home-plan-card",
     width: 1000,
     height: 600,
     ...extra,
@@ -243,12 +243,12 @@ describe("labelPosition: auto on the editor canvas", () => {
     const host = document.createElement("div");
     host.style.width = "1000px";
     document.body.appendChild(host);
-    const ed = document.createElement("easy-floorplan-card-editor") as HTMLElement & {
+    const ed = document.createElement("home-plan-card-editor") as HTMLElement & {
       hass: unknown; setConfig(c: FloorplanCardConfig): void; updateComplete: Promise<boolean>;
     };
     ed.hass = hass;
     ed.setConfig({
-      type: "custom:easy-floorplan-card",
+      type: "custom:home-plan-card",
       width: 1000,
       height: 600,
       floors: [{

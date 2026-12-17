@@ -35,9 +35,9 @@ function createMockHass(states: Record<string, any> = {}): HomeAssistant {
 }
 
 async function mountCard(config: Partial<FloorplanCardConfig>, hassStates: Record<string, any> = {}) {
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   card.setConfig({
-    type: "custom:easy-floorplan-card",
+    type: "custom:home-plan-card",
     width: 600,
     height: 400,
     ...config,
@@ -828,7 +828,7 @@ describe("Callout Info-Panels & Leader Lines DOM Rendering", () => {
 describe("collectWatchedEntities with panels", () => {
   it("includes all panel metric entities across floors", () => {
     const config: FloorplanCardConfig = {
-      type: "custom:easy-floorplan-card",
+      type: "custom:home-plan-card",
       width: 600,
       height: 400,
       floors: [

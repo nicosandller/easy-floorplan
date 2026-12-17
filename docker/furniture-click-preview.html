@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Easy Floorplan · Furniture actions #323</title>
+<title>Home Plan · Furniture actions #323</title>
 <style>
   :root { font: 15px system-ui; color: #243d4c; background: #eef3f5; }
   body { max-width: 1120px; margin: 28px auto; padding: 0 24px; }
@@ -13,7 +13,7 @@
   output { display: block; margin-top: 18px; font-weight: 600; min-height: 48px; line-height:1.6; }
   button, select { padding: 8px 14px; border:1px solid #9bb2bd; border-radius:6px; background:white; color:inherit; }
   label { margin-left:16px; } .legend { padding:12px 16px; background:#dcece9; border-radius:8px; }
-  easy-floorplan-card { display: block; --primary-text-color: #243d4c; --card-background-color: #fff; --primary-color:#087c88; }
+  home-plan-card { display: block; --primary-text-color: #243d4c; --card-background-color: #fff; --primary-color:#087c88; }
   @media(max-width:700px) { main { grid-template-columns:1fr; } }
 </style>
 <h1>Furniture surfaces and action icons <span id="stage"></span></h1>
@@ -21,8 +21,8 @@
 Decorative furniture has no icon. The stairs icon changes floor.</p>
 <button id="reset">Reset both views</button>
 <label>Rotation <select id="rotation"><option>0</option><option>90</option><option>180</option><option>270</option></select>°</label>
-<main><section><h2>2D plan</h2><easy-floorplan-card id="flat"></easy-floorplan-card><output id="flat-state"></output></section>
-<section><h2>3D view</h2><easy-floorplan-card id="raised"></easy-floorplan-card><output id="raised-state"></output></section></main>
+<main><section><h2>2D plan</h2><home-plan-card id="flat"></home-plan-card><output id="flat-state"></output></section>
+<section><h2>3D view</h2><home-plan-card id="raised"></home-plan-card><output id="raised-state"></output></section></main>
 <script type="module">
   import '/src/floorplan-card.ts';
   // HA supplies ha-icon in the dashboard. The standalone fixture uses the same
@@ -51,10 +51,10 @@ Decorative furniture has no icon. The stairs icon changes floor.</p>
     seq++;
     for (const [id,view] of [['flat','2d'],['raised','3d']]) {
       const previous = document.getElementById(id);
-      const card = document.createElement('easy-floorplan-card');
+      const card = document.createElement('home-plan-card');
       card.id = id; previous.replaceWith(card);
       card.setConfig({
-        type:'custom:easy-floorplan-card',width:640,height:460,wallHeight:60,skin:'pastel',roomFocus:true,
+        type:'custom:home-plan-card',width:640,height:460,wallHeight:60,skin:'pastel',roomFocus:true,
         rotation:Number(document.querySelector('#rotation').value),view,
         floors:[{
           ...empty,id:`${id}-${seq}-ground`,name:'Ground',

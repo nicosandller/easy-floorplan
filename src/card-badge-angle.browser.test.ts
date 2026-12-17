@@ -6,7 +6,7 @@ import { emptyConfig, getFloors, type FloorplanCardConfig } from "./types";
 afterEach(() => { document.body.replaceChildren(); });
 
 async function mount(rotation: number) {
-  const config: FloorplanCardConfig = { ...emptyConfig("custom:easy-floorplan-card"), width: 600, height: 400, rotation };
+  const config: FloorplanCardConfig = { ...emptyConfig("custom:home-plan-card"), width: 600, height: 400, rotation };
   const floor = getFloors(config)[0];
   floor.items = [
     { id: "strip", kind: "light", entity: "light.strip", x: 200, y: 200, angle: 45 },
@@ -14,7 +14,7 @@ async function mount(rotation: number) {
   ];
   floor.texts = [{ id: "note", text: "Hall", x: 300, y: 300, angle: 30 }];
   config.floors = [floor];
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   card.style.cssText = "display:block;width:600px";
   card.setConfig(config);
   card.hass = { states: {

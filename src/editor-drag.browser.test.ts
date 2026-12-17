@@ -26,7 +26,7 @@ const ITEM_START = { x: 300, y: 200 };
 
 function config(): FloorplanCardConfig {
   return {
-    type: "custom:easy-floorplan-card",
+    type: "custom:home-plan-card",
     width: 1000,
     height: 600,
     grid: 20,
@@ -238,7 +238,7 @@ async function mountEditor() {
   host.style.width = "900px";
   document.body.appendChild(host);
 
-  const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+  const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
   // The editor only reads `states` and `entities` off hass; nothing here binds
   // an entity, so empty registries are enough.
   ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
@@ -280,7 +280,7 @@ async function mountAreaEditor(
   host.style.width = "900px";
   document.body.appendChild(host);
 
-  const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+  const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
   ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
   ed.setConfig({
     ...config(),
@@ -630,7 +630,7 @@ async function edgeDragMetricSample(
   host.style.width = "900px";
   document.body.appendChild(host);
 
-  const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+  const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
   ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
   ed.setConfig({
     ...config(),
@@ -900,7 +900,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -956,7 +956,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -1014,7 +1014,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -1073,7 +1073,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -1134,7 +1134,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -1205,7 +1205,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -1259,7 +1259,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -1315,7 +1315,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -1360,7 +1360,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -1411,7 +1411,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -1460,7 +1460,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -1523,7 +1523,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -1579,7 +1579,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -1741,7 +1741,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -1872,7 +1872,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -2082,7 +2082,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -2200,7 +2200,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -2261,7 +2261,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -2428,7 +2428,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -2531,7 +2531,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -2645,7 +2645,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -2747,7 +2747,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -2848,7 +2848,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -2895,7 +2895,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -2993,7 +2993,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -3093,7 +3093,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -3191,7 +3191,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -3287,7 +3287,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -3386,7 +3386,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -3447,7 +3447,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -3511,7 +3511,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -3577,7 +3577,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -3638,7 +3638,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -3694,7 +3694,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -3748,7 +3748,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -3828,7 +3828,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -3925,7 +3925,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -4012,7 +4012,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -4054,7 +4054,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -4118,7 +4118,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -4184,7 +4184,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -4265,7 +4265,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -4332,7 +4332,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -4398,7 +4398,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -4478,7 +4478,7 @@ describe("editor drag", () => {
       host.style.width = "900px";
       document.body.appendChild(host);
 
-      const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+      const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
       ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
       ed.setConfig({
         ...config(),
@@ -4586,7 +4586,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -4649,7 +4649,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -4706,7 +4706,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -4763,7 +4763,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -4803,7 +4803,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -4843,7 +4843,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -4883,7 +4883,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -4923,7 +4923,7 @@ describe("editor drag", () => {
       const host = document.createElement("div");
       host.style.width = "900px";
       document.body.appendChild(host);
-      const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+      const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
       ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
       ed.setConfig({
         ...config(),
@@ -4961,7 +4961,7 @@ describe("editor drag", () => {
     const host = document.createElement("div");
     host.style.width = "900px";
     document.body.appendChild(host);
-    const vEd = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const vEd = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     vEd.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     vEd.setConfig({
       ...config(),
@@ -5000,7 +5000,7 @@ describe("editor drag", () => {
     host.style.width = "900px";
     document.body.appendChild(host);
 
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -5096,7 +5096,7 @@ describe("editor drag", () => {
         host.style.width = "900px";
         document.body.appendChild(host);
 
-        const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+        const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
         ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
         ed.setConfig({
           ...config(),
@@ -5147,7 +5147,7 @@ describe("editor drag", () => {
       host.style.width = "900px";
       document.body.appendChild(host);
 
-      const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+      const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
       ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
       ed.setConfig({
         ...config(),
@@ -5235,7 +5235,7 @@ describe("editor drag", () => {
       host.style.width = "900px";
       document.body.appendChild(host);
 
-      const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+      const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
       ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
       ed.setConfig({
         ...config(),
@@ -5419,7 +5419,7 @@ describe("editor drag", () => {
       const host = document.createElement("div");
       host.style.width = "900px";
       document.body.appendChild(host);
-      const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+      const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
       ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
       ed.setConfig({
         ...config(),
@@ -5459,7 +5459,7 @@ describe("editor drag", () => {
       const host = document.createElement("div");
       host.style.width = "900px";
       document.body.appendChild(host);
-      const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+      const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
       ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
       ed.setConfig({
         ...config(),
@@ -5505,7 +5505,7 @@ describe("editor drag", () => {
       const host = document.createElement("div");
       host.style.width = "900px";
       document.body.appendChild(host);
-      const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+      const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
       ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
       ed.setConfig({
         ...config(),
@@ -5560,7 +5560,7 @@ describe("editor drag", () => {
       const host = document.createElement("div");
       host.style.width = "900px";
       document.body.appendChild(host);
-      const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+      const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
       ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
       ed.setConfig({
         ...config(),
@@ -5594,7 +5594,7 @@ describe("editor drag", () => {
       const host = document.createElement("div");
       host.style.width = "900px";
       document.body.appendChild(host);
-      const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+      const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
       ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
       ed.setConfig({
         ...config(),
@@ -5745,7 +5745,7 @@ describe("editor drag", () => {
             host.style.width = "900px";
             document.body.appendChild(host);
 
-            const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+            const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
             ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
             ed.setConfig({
               ...config(),
@@ -5814,7 +5814,7 @@ describe("LED strip ends (issue #298)", () => {
     const host = document.createElement("div");
     host.style.width = "900px";
     document.body.appendChild(host);
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),
@@ -5924,7 +5924,7 @@ describe("spot aiming handle (issue #388)", () => {
     const host = document.createElement("div");
     host.style.width = "900px";
     document.body.appendChild(host);
-    const ed = document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+    const ed = document.createElement("home-plan-card-editor") as FloorplanCardEditor;
     ed.hass = { states: {}, entities: {} } as unknown as FloorplanCardEditor["hass"];
     ed.setConfig({
       ...config(),

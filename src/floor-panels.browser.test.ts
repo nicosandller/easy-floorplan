@@ -19,14 +19,14 @@ async function mount(floor: Partial<Floor>, extraConfig: Partial<FloorplanCardCo
   };
 
   const config: FloorplanCardConfig = {
-    type: "custom:easy-floorplan-card",
+    type: "custom:home-plan-card",
     width: 600,
     height: 400,
     floors: [fullFloor],
     ...extraConfig,
   };
 
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   card.setConfig(config);
   card.hass = {
     states: {

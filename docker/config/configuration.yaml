@@ -1,4 +1,4 @@
-# Home Assistant config for the easy-floorplan development instance.
+# Home Assistant config for the home-plan development instance.
 #
 # Everything here exists to make the card testable against a real HA. Nothing
 # here is a recommendation for a real home: the recorder settings in

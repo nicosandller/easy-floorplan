@@ -5,10 +5,10 @@ import type { FloorplanCardConfig } from "./types";
 
 afterEach(() => { document.body.innerHTML = ""; });
 it.each([0, 90, 180, 270] as const)("renders the area-weighted label anchor at rotation %s", async (rotation) => {
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   // A rectangle with an extra vertex on its top edge: its floor centre remains (50, 30).
   card.setConfig({
-    type: "custom:easy-floorplan-card", width: 200, height: 100, rotation,
+    type: "custom:home-plan-card", width: 200, height: 100, rotation,
     floors: [{ id: "ground", name: "Ground", walls: [], openings: [], items: [], texts: [], furniture: [], trackers: [],
       areas: [{ id: "room", name: "Room", points: [
         { x: 0, y: 0 }, { x: 20, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 60 }, { x: 0, y: 60 },

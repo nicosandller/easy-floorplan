@@ -17,9 +17,9 @@ async function mount(extra: Partial<FloorplanCardConfig> = {}, count = 3, width 
   }));
   seq++;
   const config = {
-    type: "custom:easy-floorplan-card", width: 400, height: 300, floors, ...extra,
+    type: "custom:home-plan-card", width: 400, height: 300, floors, ...extra,
   } as FloorplanCardConfig;
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   card.setConfig(config);
   card.hass = { states: {}, entities: {} } as FloorplanCard["hass"];
   host.append(card);
@@ -108,7 +108,7 @@ describe("floor switcher appearance", () => {
   it("allows a complete CSS override through parts and per-floor selectors without !important", async () => {
     const t = await mount();
     const outerStyle = document.createElement("style");
-    outerStyle.textContent = `easy-floorplan-card::part(floor-button-active) {
+    outerStyle.textContent = `home-plan-card::part(floor-button-active) {
       background: rgb(1, 2, 3); border-radius: 0;
     }`;
     t.host.append(outerStyle);

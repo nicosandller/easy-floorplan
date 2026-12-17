@@ -7,7 +7,7 @@ import { resolveReplayEventColor, type HistoryEventInput } from "./history-servi
 import { thinForDisplay } from "./downsample";
 import { SKIN_ACCENT } from "../skins";
 
-@customElement("easy-floorplan-history-timeline")
+@customElement("home-plan-history-timeline")
 export class HistoryTimeline extends LitElement {
   @property({ attribute: false }) public hass?: RenderHass;
   @property({ attribute: false }) public events: HistoryEventInput[] = [];

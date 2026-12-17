@@ -22,9 +22,9 @@ const sun = (elevation: number) => ({
 });
 
 function mount(elevation: number, extra: Partial<FloorplanCardConfig> = {}): FloorplanCard {
-  const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+  const card = document.createElement("home-plan-card") as FloorplanCard;
   card.setConfig({
-    type: "custom:easy-floorplan-card", width: 200, height: 200,
+    type: "custom:home-plan-card", width: 200, height: 200,
     sunlight: true, moonlight: true, sunDimming: true,
     // A south-facing window, so a southern moon shines straight in.
     floors: [{ id: "ground", name: "Ground", walls: [], items: [], texts: [], furniture: [], trackers: [], areas: [],

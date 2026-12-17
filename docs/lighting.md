@@ -14,7 +14,7 @@ Set **`sunDimming: true`** and the plan dims through dusk and brightens through 
 <img width="444" height="313" alt="Floorplan at night with lit rooms" src="https://github.com/user-attachments/assets/1590b710-d88f-4a34-986b-b08640a45f4c" />
 
 ```yaml
-type: custom:easy-floorplan-card
+type: custom:home-plan-card
 sunDimming: true
 sunBrightnessMin: 0.45   # brightness once the sun is fully down (default 0.45)
 sunBrightnessMax: 1      # brightness in full daylight (default 1)
@@ -224,7 +224,7 @@ Skins can restyle both through `--fp-skin-sunlight` and `--fp-skin-sunshade`.
 Once the sun is down, **`moonlight: true`** lets the moon in through the same openings:
 
 ```yaml
-type: custom:easy-floorplan-card
+type: custom:home-plan-card
 sunlight: true
 moonlight: true
 sunDimming: true   # optional, but it is what makes the night dark enough to see it
@@ -265,7 +265,7 @@ Set **`ambientDaylight: true`** for soft room-aware daylight from the sky, indep
 of the directional [Sunlight](lighting.md#sunlight) layer:
 
 ```yaml
-type: custom:easy-floorplan-card
+type: custom:home-plan-card
 ambientDaylight: true
 ```
 
@@ -297,7 +297,7 @@ renderer contract.
 Point **`cloudCoverEntity`** at your weather and the light thins as the sky clouds over:
 
 ```yaml
-type: custom:easy-floorplan-card
+type: custom:home-plan-card
 sunlight: true
 ambientDaylight: true
 cloudCoverEntity: weather.forecast_home
