@@ -148,3 +148,8 @@ are unchanged. No manual replacement of unrelated `area_id` fields is required.
 
 This source-room key is distinct from the original card's device room reference
 used by `showOnlyWhenZoomed` (addressed separately in PR #489).
+
+If a floor disappears from the source, the Area editor lists its ID and keeps
+its local devices in YAML. They reappear when that floor ID returns. Even with
+one remaining floor, scoped devices keep their floor IDs. An explicitly selected
+missing floor still requires choosing an available floor or All floors.

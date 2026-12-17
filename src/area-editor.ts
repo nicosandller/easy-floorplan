@@ -141,12 +141,15 @@ export class AreaFloorplanCardEditor extends LitElement {
   protected render() {
     if (!this._raw) return nothing;
     const form = projectSourceForm(this._raw, this._catalog, true, this._choices);
+    const available = this._catalog && new Set(getFloors(this._catalog).map(f => f.id));
+    const missing = this._raw.floors?.filter(f => f.items?.length && available && !available.has(f.id));
     return html`<section class="source"><h3>Source floorplan</h3><div class="fields">${form.fields.map(field => {
       const selector = field.selector as {select?: {options: {value:string;label:string}[]}; number?: {min?:number}};
       return html`<label>${field.label}${selector.select
         ? html`<select .value=${String(form.data[field.name] ?? "")} @change=${(e: Event) => this._change(field.name, (e.target as HTMLSelectElement).value)}>${selector.select.options.map(o => html`<option value=${o.value} ?selected=${o.value === String(form.data[field.name] ?? "")}>${o.label}</option>`)}</select>`
         : html`<input type=${selector.number ? "number" : "text"} min=${selector.number?.min ?? nothing} .value=${String(form.data[field.name] ?? "")} @change=${(e: Event) => {const value=(e.target as HTMLInputElement).value; this._change(field.name, selector.number && value !== "" ? Number(value) : value);}}>`}<small>${field.helper ?? ""}</small></label>`;
     })}</div><p>The shared drawing is read-only. Edit its geometry in the source card. Use the canvas below to add local devices and change this view’s appearance.</p>
+    ${missing?.length ? html`<p role="status">Local devices on missing source floors (${missing.map(f => f.id).join(", ")}) are hidden. Saving keeps them attached to their original floors.</p>` : nothing}
     ${this._choicesLoading ? html`<p role="status">Loading dashboards and views…</p>` : nothing}
     ${this._choiceError ? html`<p role="alert">${this._choiceError}</p><ha-button @click=${() => this._loadChoices(true)}>Retry source choices</ha-button>` : nothing}
     ${this._loading ? html`<p role="status">Loading source drawing…</p>` : nothing}

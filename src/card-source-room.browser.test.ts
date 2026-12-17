@@ -150,3 +150,13 @@ it("opens preview room YAML, retains its dropdown selection and emits the canoni
  expect(saved?.source).not.toHaveProperty("area_id");
  expect(saved?.source).not.toHaveProperty("plan_area");
 });
+
+it("warns about absent floors while keeping the remaining drawing editable", async () => {
+  const {hass} = host();
+  const editor = document.createElement("easy-floorplan-area-card-editor") as any;
+  editor.hass = hass;
+  editor.setConfig({...local(), floors:[{id:"upper",items:[{...local().items![0],id:"missing"}]}]});
+  document.body.append(editor);
+  await vi.waitFor(() => expect(editor.shadowRoot.textContent).toContain("missing source floors (upper)"));
+  expect(editor._view.floors[0].items.map((i: {id:string}) => i.id)).toEqual(["inside","extra"]);
+});

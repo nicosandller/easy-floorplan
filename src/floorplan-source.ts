@@ -91,7 +91,7 @@ export function composeFloorplanSource(base: FloorplanCardConfig, local: AreaFlo
   }
   if (local.items?.length && floors.length !== 1) throw new Error("Use floors[].items for local devices in a multi-floor source");
   for (const floor of local.floors ?? []) {
-    if (!allFloors.some(f => f.id === floor.id)) throw new Error(`Source floor not found: ${floor.id}`);
+    // Saved devices on temporarily missing floors stay in YAML and are not rendered.
     if (Object.keys(floor).some(k => k !== "id" && k !== "items")) throw new Error("Local floors may only contain id and items");
   }
   if (new Set(local.floors?.map(f => f.id)).size !== (local.floors?.length ?? 0)) throw new Error("Duplicate local floor id");

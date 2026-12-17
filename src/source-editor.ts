@@ -64,6 +64,8 @@ export function sourceEditorSave(
   const sourceFloors = getFloors(base);
   const bounds = roomBounds(base, raw);
   const localFloors = structuredClone(raw.floors ?? []);
+  // Keep floor ownership across a multi → single → multi source change.
+  const scoped = sourceFloors.length > 1 || localFloors.some(f => f.items?.length);
   const oldViews = getFloors(previous);
   const views = getFloors(edited);
   for (const f of sourceFloors) {
@@ -75,7 +77,7 @@ export function sourceEditorSave(
     // edited in this view. Deleting a visible local item does remove it.
     const hidden = original.filter((it) => !oldVisibleIds.has(it.id));
     const items: FloorItem[] = [...hidden, ...(views.find((v) => v.id === f.id)?.items ?? []).filter((it) => !sourceIds.has(it.id)).map(it => translate(it, bounds?.x ?? 0, bounds?.y ?? 0))];
-    if (sourceFloors.length === 1) {
+    if (!scoped) {
       if (items.length) out.items = items;
       else delete out.items;
       if (localFloor) localFloor.items = [];
@@ -85,7 +87,7 @@ export function sourceEditorSave(
   const nonemptyFloors = localFloors.filter(f => f.items?.length);
   if (nonemptyFloors.length) out.floors = nonemptyFloors;
   else delete out.floors;
-  if (sourceFloors.length > 1 && !out.items?.length) delete out.items;
+  if (scoped && (sourceFloors.length === 1 || !out.items?.length)) delete out.items;
   return out;
 }
 

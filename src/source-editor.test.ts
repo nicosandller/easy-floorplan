@@ -78,3 +78,24 @@ it("keeps multi-floor local devices on their original floor when selection chang
    const emptyView=sourceEditorView(b,empty);
    expect(sourceEditorSave(empty,b,emptyView,emptyView).floors).toBeUndefined();
  });
+
+it("keeps local devices on their floors when a source shrinks and expands again", () => {
+  const b = base();
+  const ground = {...getFloors(b)[0], id:"ground"};
+  const upper = {...ground, id:"upper", items:[]};
+  const single = {...b, floors:[ground]};
+  const raw = {...local(), items:undefined, floors:[
+    {id:"ground",items:local().items!},
+    {id:"upper",items:[{...local().items![0],id:"upstairs"}]},
+  ]} as AreaFloorplanCardConfig;
+  const before = sourceEditorView(single,raw);
+  expect(before.floors![0].items.map(i=>i.id)).toEqual(["shared","local"]);
+  const edited = structuredClone(before);
+  edited.floors![0].items[1].x = 99;
+  const saved = sourceEditorSave(raw,single,before,edited);
+  expect(saved.items).toBeUndefined();
+  expect(saved.floors![1]).toEqual(raw.floors![1]);
+  const restored = sourceEditorView({...b,floors:[ground,upper]},saved);
+  expect(restored.floors![0].items[1].x).toBe(99);
+  expect(restored.floors![1].items.map(i=>i.id)).toEqual(["upstairs"]);
+});
