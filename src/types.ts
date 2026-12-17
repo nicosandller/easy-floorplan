@@ -1308,6 +1308,7 @@ export type FurnitureType =
   | "sectional"
   | "fishTank"
   | "piano"
+  | "grandPiano"
   | "hotTub"
   | "quarterTub"
   | "cornerShowerCurved"

@@ -97,8 +97,8 @@ describe("the shipped furniture library", () => {
       "table", "roundTable", "desk", "chair", "sofa", "bed", "bunkBed", "wardrobe", "dresser", "tallDresser", "rug",
       "plant", "indoorPalm", "fridge", "stove", "sink", "toilet", "stairs", "tv",
       "washer", "dryer", "dishwasher", "waterHeater", "airHandler", "bathtub",
-      "vanity", "sectional", "fishTank", "piano", "hotTub", "quarterTub",
-      "cornerShowerCurved",
+      "vanity", "sectional", "fishTank", "piano", "grandPiano", 
+      "hotTub", "quarterTub", "cornerShowerCurved",
       "ladderShelf", "cornerShelf", "bookcase",
       "awning", "curtain",
     ];
