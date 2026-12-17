@@ -77,7 +77,7 @@ quotes when saving while retaining the required quotes around `'y'`.
 | `palette`    | Palette[]| —                  | Named colours for this plan, referenced from any colour field as `var(--fp-color-<name>)`. See [Named colors](appearance.md#named-colors). |
 | `roomTints`  | string   | `off`              | `auto` gives every room without its own `color` a soft tint, different from the rooms it shares a wall with and stable across reloads. See [Room tints](appearance.md#room-tints). |
 | `floors`     | Floor[]  | —                  | Per-floor element groups (see [Floor](#floor)).   |
-| `defaultFloor`| string  | first floor        | Id of the floor shown first.                 |
+| `defaultFloor`| string  | first floor        | Id of the floor shown first, unless the URL names one (see [Floor](#floor)). |
 | `floorSwitcher` | object | classic, automatic layout, top-right corner | Optional `style: default` or `buttons` (larger dashboard buttons); `layout: auto`, `horizontal` or `vertical`. Optional `x` and `y` place the centre in canvas units and follow `rotation`. Style and layout work without coordinates. See [Floor button appearance](appearance.md#floor-button-appearance) and [position](appearance.md#where-the-floor-switcher-sits). |
 | `walls`      | Wall[]   | `[]`               | Wall segments (single-floor / floor 1).      |
 | `openings`   | Opening[]| `[]`               | Doors, windows, skylights and passages.      |
@@ -162,11 +162,13 @@ the editor's **floor** controls; the card shows a switcher when there is more th
 
 - **`short`** — abbreviation for the card's switcher button (`GF`, `1st`…), full name as
   its tooltip. **`color`** accents that button while its floor is active. The top-level
-  **`defaultFloor`** picks which floor the card opens on.
+  **`defaultFloor`** picks which floor the card opens on. `?floor=` in the URL opens another
+  one by id or `haFloor`, for example `/dashboard-home/0?floor=basement`. A card without that
+  floor ignores it.
 - **`panels`** — floating callout HUD panels and telemetry cards anchored to rooms, furniture,
   roofs, or fixed coordinates. See [Callout info-panels](callout-panels.md).
 - **`haFloor`** — id of a linked Home Assistant floor, set from the floor gear popover.
-  Today it auto-names the floor.
+  It auto-names the floor and lets a `?floor=` link name it.
 - **`sectionFacing`** — makes the floor a **vertical section** (issue #414): a cut through
   the building with the sky at the top and the ground at the bottom, storeys stacked one
   above the other. The value is the compass bearing you face when looking at the drawing
