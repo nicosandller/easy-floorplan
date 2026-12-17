@@ -3076,6 +3076,15 @@ export function getFloors(c: FloorplanCardConfig): Floor[] {
 }
 
 /**
+ * A sensor-outage state (`unavailable` or `unknown`): we have no reliable
+ * reading, so callers must fail **closed** and, crucially, never let `invert`
+ * flip an outage into "open" (matches {@link trackerPresenceDetected}).
+ */
+export function isSensorOutage(state: unknown): boolean {
+  return state === "unavailable" || state === "unknown";
+}
+
+/**
  * Resolve a tracker presence gate into a tri-state:
  * - `null` — no presence gate configured for this sensor (caller treats as
  *   "not gated", i.e. always allow the marker).
@@ -3093,7 +3102,7 @@ export function trackerPresenceDetected(
 ): boolean | null {
   if (!presence) return null;
   const raw = states?.[presence.entity]?.state;
-  if (raw == null || raw === "unavailable" || raw === "unknown") return false;
+  if (raw == null || isSensorOutage(raw)) return false;
   // Common "detected" states across binary_sensor device classes
   // (occupancy/motion/presence/etc.) plus input_boolean's plain on.
   const detected =

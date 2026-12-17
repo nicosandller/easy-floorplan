@@ -15,6 +15,7 @@
 
 import {
   getFloors,
+  isSensorOutage,
   type FloorItem,
   type FloorplanCardConfig,
   type Furniture,
@@ -45,9 +46,9 @@ export function isEntityId(val: unknown): val is string {
 function isExplicitOutageCheck(stateOrStates: unknown): boolean {
   if (stateOrStates === undefined || stateOrStates === null) return false;
   if (Array.isArray(stateOrStates)) {
-    return stateOrStates.some((s) => s === "unavailable" || s === "unknown");
+    return stateOrStates.some((s) => isSensorOutage(s));
   }
-  return stateOrStates === "unavailable" || stateOrStates === "unknown";
+  return isSensorOutage(stateOrStates);
 }
 
 /**
@@ -446,7 +447,7 @@ export function checkLocationCondition(
   }
 
   const stateStr = personEntity.state;
-  if (stateStr === "unavailable" || stateStr === "unknown") {
+  if (isSensorOutage(stateStr)) {
     return { pass: true, outage: true };
   }
 
@@ -616,8 +617,7 @@ function evaluateConditionInternal(
     const states = (hass as Partial<HomeAssistant>).states ?? {};
     const stateObj = states[primaryEntityId];
     const isMissing = !stateObj;
-    const isUnavailable =
-      !isMissing && (stateObj.state === "unavailable" || stateObj.state === "unknown");
+    const isUnavailable = !isMissing && isSensorOutage(stateObj.state);
     const isOutage = isMissing || isUnavailable;
 
     if (isOutage) {
@@ -667,8 +667,7 @@ function evaluateConditionInternal(
     const states = (hass as Partial<HomeAssistant>).states ?? {};
     const stateObj = states[primaryEntityId];
     const isMissing = !stateObj;
-    const isUnavailable =
-      !isMissing && (stateObj.state === "unavailable" || stateObj.state === "unknown");
+    const isUnavailable = !isMissing && isSensorOutage(stateObj.state);
     const isOutage = isMissing || isUnavailable;
 
     const explicitOutage =

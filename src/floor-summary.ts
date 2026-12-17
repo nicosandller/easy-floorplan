@@ -16,6 +16,7 @@ import {
   DEFAULT_FLOOR_SUMMARY_METRICS,
   entityIdsInHaArea,
   haAreasOf,
+  isSensorOutage,
 } from "./types";
 
 /**
@@ -358,7 +359,7 @@ export function calculateFloorAverage(
   if (!targetUnit) {
     for (const id of candidates) {
       const st = states[id];
-      if (st && st.state !== "unavailable" && st.state !== "unknown") {
+      if (st && !isSensorOutage(st.state)) {
         const u = st.attributes?.unit_of_measurement as string | undefined;
         if (u) {
           targetUnit = u;
@@ -376,7 +377,7 @@ export function calculateFloorAverage(
 
   for (const id of candidates) {
     const st = states[id];
-    if (!st || st.state === "unavailable" || st.state === "unknown") {
+    if (!st || isSensorOutage(st.state)) {
       continue;
     }
 
@@ -456,7 +457,7 @@ export function computeFloorSummary(
   if (floor.summary?.temperatureEntity) {
     const entId = floor.summary.temperatureEntity;
     const st = states[entId];
-    if (st && st.state !== "unavailable" && st.state !== "unknown") {
+    if (st && !isSensorOutage(st.state)) {
       const rawVal = entId.startsWith("climate.")
         ? st.attributes?.current_temperature ?? st.state
         : st.state;
@@ -487,7 +488,7 @@ export function computeFloorSummary(
   if (floor.summary?.humidityEntity) {
     const entId = floor.summary.humidityEntity;
     const st = states[entId];
-    if (st && st.state !== "unavailable" && st.state !== "unknown") {
+    if (st && !isSensorOutage(st.state)) {
       const rawVal = entId.startsWith("climate.")
         ? st.attributes?.current_humidity ?? st.state
         : st.state;
@@ -524,7 +525,7 @@ export function computeFloorSummary(
   if (floor.summary?.presenceEntity) {
     const entId = floor.summary.presenceEntity;
     const st = states[entId];
-    if (st && st.state !== "unavailable" && st.state !== "unknown") {
+    if (st && !isSensorOutage(st.state)) {
       const s = String(st.state).toLowerCase();
       const num = parseFloat(s);
       if (s === "on" || s === "home" || s === "occupied" || (!isNaN(num) && num > 0)) {
@@ -537,7 +538,7 @@ export function computeFloorSummary(
     const candidates = detected.presence.filter((id) => !excludeSet.has(id));
     for (const id of candidates) {
       const st = states[id];
-      if (st && st.state !== "unavailable" && st.state !== "unknown") {
+      if (st && !isSensorOutage(st.state)) {
         const s = String(st.state).toLowerCase();
         const num = parseFloat(s);
         if (s === "on" || s === "home" || s === "occupied" || (!isNaN(num) && num > 0)) {
