@@ -1017,6 +1017,9 @@ zoomControls: true
   pans.
 - **Ctrl+wheel** zooms about the cursor (so does a trackpad pinch on a desktop browser).
   A plain wheel keeps scrolling the dashboard.
+- **Two fingers** on a phone or tablet pinch-zoom about the fingers and pan with them, from
+  the whole plan as well. One finger on the unzoomed plan still scrolls the dashboard; the
+  browser's own page zoom is left out while the fingers are on the plan.
 - **Escape** (with the plan focused) and the zoom-out button return to the whole plan,
   pan included. Tapping another room, the room arrows and changing floor start from that
   room's own framing.

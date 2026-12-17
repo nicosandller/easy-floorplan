@@ -231,7 +231,7 @@ import { renderViewControls, viewControlStyles } from "./view-controls";
 import { AmountTween, OPENING_TWEEN_MS, rafTweenFrames } from "./opening-tween";
 import { RotationTween } from "./rotation";
 import { focusOrder, normalizeRoomFocus, stepFocus } from "./room-focus";
-import { isWholePlan, MAX_PLAN_ZOOM, panBy, pastPanThreshold, stepZoom, wheelZoomFactor, zoomAt } from "./plan-zoom";
+import { isWholePlan, MAX_PLAN_ZOOM, panBy, pastPanThreshold, pinchView, stepZoom, wheelZoomFactor, zoomAt } from "./plan-zoom";
 import type { SVGTemplateResult } from "lit";
 import { findSymbol, symbolCatalog } from "./symbols";
 import { deadSpacesCached } from "./dead-space";
@@ -338,6 +338,22 @@ export class FloorplanCard extends LitElement {
     view?: AreaZoomTransform;
   };
   private _panFrame?: number;
+  /** Fingers down on the plan (touch only), for the two-finger pinch. */
+  private _touches = new Map<number, { x: number; y: number }>();
+  /** A two-finger pinch in progress: where it started and the view it started from. */
+  private _pinch?: {
+    a: number;
+    b: number;
+    d0: number;
+    m0: { fx: number; fy: number };
+    from: AreaZoomTransform;
+    plan: HTMLElement;
+    left: number;
+    top: number;
+    w: number;
+    h: number;
+    view?: AreaZoomTransform;
+  };
   /** Set as a drag ends, so the click the browser sends after it reaches nothing underneath. */
   private _swallowClick = false;
   private _wheelView?: AreaZoomTransform;
@@ -1080,6 +1096,14 @@ export class FloorplanCard extends LitElement {
    */
   private readonly _onPanDown = (ev: PointerEvent): void => {
     this._swallowClick = false;
+    if (this._config?.zoomControls && ev.pointerType === "touch") {
+      this._touches.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (this._touches.size === 2 && !this._pinch) {
+        this._startPinch(ev.currentTarget as HTMLElement);
+        return;
+      }
+    }
+    if (this._pinch) return;
     if (!this._config?.zoomControls || isWholePlan(this._shownZoom)) return;
     if (!ev.isPrimary || (ev.pointerType === "mouse" && ev.button !== 0)) return;
     // A press whose release landed outside the plan (on a corner button, past
@@ -1094,6 +1118,11 @@ export class FloorplanCard extends LitElement {
   };
 
   private readonly _onPanMove = (ev: PointerEvent): void => {
+    if (this._touches.has(ev.pointerId)) this._touches.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (this._pinch) {
+      this._movePinch();
+      return;
+    }
     const p = this._pan;
     if (!p || ev.pointerId !== p.id) return;
     // A mouse with no button down has already been released somewhere this
@@ -1129,6 +1158,12 @@ export class FloorplanCard extends LitElement {
   };
 
   private readonly _onPanEnd = (ev: PointerEvent): void => {
+    this._touches.delete(ev.pointerId);
+    const pinch = this._pinch;
+    if (pinch && (ev.pointerId === pinch.a || ev.pointerId === pinch.b)) {
+      this._endPinch(ev.type === "pointerup");
+      return;
+    }
     const p = this._pan;
     if (!p || ev.pointerId !== p.id) return;
     this._endPan();
@@ -1147,6 +1182,78 @@ export class FloorplanCard extends LitElement {
       setTimeout(() => (this._swallowClick = false), 0);
     }
   };
+
+  /**
+   * Two fingers are down: a pinch (zoom about the fingers, pan with them).
+   * Works from the whole plan too — the plan carries `touch-action: pan-x
+   * pan-y` while zoomControls is on, so one finger still scrolls the page but
+   * the browser leaves two-finger zoom to the card instead of zooming the page.
+   */
+  private _startPinch(plan: HTMLElement): void {
+    // A one-finger drag may already have moved the plan: the wrapper shows its
+    // view, but nothing is committed until the finger lifts. Commit it and
+    // start the pinch from there, or the first pinch move would jump back by
+    // the whole drag (and a pinch that never moves would leave the card's
+    // state behind what is on screen).
+    const dragged = this._pan?.dragging ? this._pan.view : undefined;
+    if (this._pan) this._endPan();
+    if (dragged) this._setViewZoom(dragged);
+    const [[a, pa], [b, pb]] = [...this._touches.entries()];
+    const r = plan.getBoundingClientRect();
+    const d0 = Math.hypot(pb.x - pa.x, pb.y - pa.y);
+    if (!(r.width > 0 && r.height > 0) || !(d0 > 0)) return;
+    this._pinch = {
+      a, b, d0, from: dragged ?? this._shownZoom, plan, left: r.left, top: r.top, w: r.width, h: r.height,
+      m0: { fx: ((pa.x + pb.x) / 2 - r.left) / r.width, fy: ((pa.y + pb.y) / 2 - r.top) / r.height },
+    };
+    this._panning = true;
+    for (const id of [a, b]) {
+      try {
+        plan.setPointerCapture(id);
+      } catch {
+        // Already released: the pinch ends on its pointerup anyway.
+      }
+    }
+  }
+
+  private _movePinch(): void {
+    const k = this._pinch;
+    const pa = k && this._touches.get(k.a);
+    const pb = k && this._touches.get(k.b);
+    if (!k || !pa || !pb) return;
+    k.view = pinchView(
+      k.from,
+      k.d0,
+      Math.hypot(pb.x - pa.x, pb.y - pa.y),
+      k.m0,
+      { fx: ((pa.x + pb.x) / 2 - k.left) / k.w, fy: ((pa.y + pb.y) / 2 - k.top) / k.h }
+    );
+    // Same once-a-frame write as a drag; committed when a finger lifts.
+    this._panFrame ??= requestAnimationFrame(() => {
+      this._panFrame = undefined;
+      const v = this._pinch?.view;
+      const wrap = this._pinch?.plan.querySelector<HTMLElement>(":scope > .plan-zoom");
+      if (v && wrap) wrap.style.transform = `translate(${v.txPercent}%, ${v.tyPercent}%) scale(${v.scale})`;
+    });
+  }
+
+  private _endPinch(swallowClick: boolean): void {
+    const k = this._pinch;
+    this._pinch = undefined;
+    if (this._panFrame !== undefined) cancelAnimationFrame(this._panFrame);
+    this._panFrame = undefined;
+    this._panning = false;
+    if (k?.view) {
+      const wrap = k.plan.querySelector<HTMLElement>(":scope > .plan-zoom");
+      const v = k.view;
+      if (wrap) wrap.style.transform = `translate(${v.txPercent}%, ${v.tyPercent}%) scale(${v.scale})`;
+      this._setViewZoom(v);
+    }
+    if (swallowClick) {
+      this._swallowClick = true;
+      setTimeout(() => (this._swallowClick = false), 0);
+    }
+  }
 
   private _endPan(): void {
     if (this._panFrame !== undefined) cancelAnimationFrame(this._panFrame);
@@ -1219,6 +1326,8 @@ export class FloorplanCard extends LitElement {
     this._unsubscribeMotion = undefined;
     this._stopFocusTimer();
     this._endPan();
+    this._pinch = undefined;
+    this._touches.clear();
     if (this._wheelFrame !== undefined) cancelAnimationFrame(this._wheelFrame);
     this._wheelFrame = undefined;
     this._wheelView = undefined;
@@ -3111,7 +3220,7 @@ export class FloorplanCard extends LitElement {
                size containment leaves 100cqh with nothing to resolve against
                and the plan collapses to nothing. -->
           <div
-            class="plan ${scale === "plan" ? "scale-plan" : ""} ${lineArt ? "line-art" : ""} ${this._rotation.running ? "rotating" : ""} ${pannable ? "pannable" : ""} ${this._panning ? "panning" : ""}"
+            class="plan ${scale === "plan" ? "scale-plan" : ""} ${lineArt ? "line-art" : ""} ${this._rotation.running ? "rotating" : ""} ${pannable ? "pannable" : ""} ${zoomControls ? "pinchable" : ""} ${this._panning ? "panning" : ""}"
             tabindex=${focusRooms.length > 1 || zoomControls ? "0" : nothing}
             role=${focusRooms.length > 1 || zoomControls ? "group" : nothing}
             aria-label=${focusRooms.length > 1
@@ -3902,6 +4011,11 @@ export class FloorplanCard extends LitElement {
     }
     /* Free zoom (issue #446). The gesture is claimed only while there is
        something to pan: an unzoomed plan keeps the page's own touch scrolling. */
+    /* Two-finger pinch: one finger still scrolls the page, but the browser
+       leaves pinch-zoom to the card rather than zooming the whole dashboard. */
+    .plan.pinchable {
+      touch-action: pan-x pan-y;
+    }
     .plan.pannable {
       touch-action: none;
       user-select: none;
