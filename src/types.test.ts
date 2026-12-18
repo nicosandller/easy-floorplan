@@ -10,6 +10,7 @@ import {
   gridPercentToSnap,
   trackerAxisFraction,
   trackerPresenceDetected,
+  isSensorOutage,
   haFloorsOf,
   haAreasOf,
   matchHaAreaByName,
@@ -186,6 +187,16 @@ describe("trackerPresenceDetected", () => {
     // we genuinely don't know whether anyone's there.
     expect(trackerPresenceDetected(states, { entity: "binary_sensor.dead", invert: true })).toBe(false);
     expect(trackerPresenceDetected(states, { entity: "binary_sensor.missing", invert: true })).toBe(false);
+  });
+});
+
+describe("isSensorOutage", () => {
+  it("is true only for the exact unavailable and unknown states", () => {
+    expect(isSensorOutage("unavailable")).toBe(true);
+    expect(isSensorOutage("unknown")).toBe(true);
+    for (const state of ["on", "off", "", "Unavailable", " unknown", "none", undefined, null, 0]) {
+      expect(isSensorOutage(state)).toBe(false);
+    }
   });
 });
 

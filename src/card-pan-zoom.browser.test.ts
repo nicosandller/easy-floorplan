@@ -130,8 +130,9 @@ describe("zoom buttons", () => {
     document.body.innerHTML = "";
     const on = await mount();
     expect(on.button("Zoom in")).not.toBeNull();
-    // Unzoomed, a finger on the plan still scrolls the dashboard.
-    expect(getComputedStyle(on.plan()).touchAction).toBe("auto");
+    // Unzoomed, a finger on the plan still scrolls the dashboard; only the
+    // two-finger pinch is the card's.
+    expect(getComputedStyle(on.plan()).touchAction).toBe("pan-x pan-y");
     expect(on.button("Zoom out a step")!.disabled).toBe(true);
   });
 
@@ -352,5 +353,144 @@ describe("the wheel", () => {
     await frame();
     await t.card.updateComplete;
     expect(t.transform().scale).toBeGreaterThan(1);
+  });
+});
+
+describe("two-finger pinch", () => {
+  /** Two fingers on the plan: down at `from`, moved to `to` (offsets from the plan's centre), lifted. */
+  async function pinch(t: Awaited<ReturnType<typeof mount>>, from: [number, number][], to: [number, number][]) {
+    const el = t.lamp();
+    const r = t.plan().getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const pointer = (type: string, id: number, [dx, dy]: [number, number]) =>
+      el.dispatchEvent(new PointerEvent(type, {
+        pointerId: id, pointerType: "touch", isPrimary: id === 11, clientX: cx + dx, clientY: cy + dy,
+        bubbles: true, composed: true, cancelable: true,
+      }));
+    pointer("pointerdown", 11, from[0]);
+    pointer("pointerdown", 12, from[1]);
+    for (let k = 1; k <= 4; k++) {
+      const at = (i: number): [number, number] => [
+        from[i][0] + ((to[i][0] - from[i][0]) * k) / 4,
+        from[i][1] + ((to[i][1] - from[i][1]) * k) / 4,
+      ];
+      pointer("pointermove", 11, at(0));
+      pointer("pointermove", 12, at(1));
+      await frame();
+    }
+    pointer("pointerup", 11, to[0]);
+    pointer("pointerup", 12, to[1]);
+    await t.card.updateComplete;
+  }
+
+  it("spreading two fingers zooms in from the whole plan, about the fingers, and taps nothing", async () => {
+    const t = await mount();
+    await pinch(t, [[-20, 0], [20, 0]], [[-80, 0], [80, 0]]);
+    const v = t.transform();
+    expect(v.scale).toBeCloseTo(4, 1);
+    // About the plan's centre, where the fingers met: the centre stays put.
+    expect(v.tx).toBeCloseTo(50 - 50 * v.scale, 0);
+    await wait(300);
+    expect(calls).toEqual([]);
+    // Zoomed now, so one finger pans as before.
+    expect(getComputedStyle(t.plan()).touchAction).toBe("none");
+  });
+
+  it("pinching back in returns to the whole plan", async () => {
+    const t = await mount();
+    await t.press("Zoom in");
+    await t.press("Zoom in");
+    await pinch(t, [[-100, 0], [100, 0]], [[-10, 0], [10, 0]]);
+    expect(t.transform().scale).toBe(1);
+    expect(t.button("Zoom out a step")!.disabled).toBe(true);
+  });
+
+  it("a one-finger drag that becomes a pinch keeps the dragged position (no jump, nothing lost)", async () => {
+    const t = await mount();
+    await t.press("Zoom in");
+    await t.press("Zoom in");
+    const before = t.transform();
+    const el = t.lamp();
+    const r = t.plan().getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const pointer = (type: string, id: number, x: number, y: number) =>
+      el.dispatchEvent(new PointerEvent(type, {
+        pointerId: id, pointerType: "touch", isPrimary: id === 21, clientX: x, clientY: y,
+        bubbles: true, composed: true, cancelable: true,
+      }));
+    // One finger drags 40px right, past the pan threshold.
+    pointer("pointerdown", 21, cx, cy);
+    for (const dx of [10, 20, 30, 40]) {
+      pointer("pointermove", 21, cx + dx, cy);
+      await frame();
+    }
+    const dragged = t.transform();
+    expect(dragged.tx).toBeGreaterThan(before.tx);
+    // A second finger lands and the pair barely moves (a 2px spread).
+    pointer("pointerdown", 22, cx + 100, cy);
+    await t.card.updateComplete;
+    pointer("pointermove", 22, cx + 102, cy);
+    await frame();
+    const pinched = t.transform();
+    // Exactly the pinch's own zoom (62/60 about the fingers' midpoint) plus the
+    // midpoint's 1px travel, applied to the DRAGGED view. Starting from the
+    // view before the drag instead would put it off by the whole 40px drag.
+    const f = 62 / 60;
+    const m0 = (((cx + 40) + (cx + 100)) / 2 - r.left) / r.width * 100;
+    const expectTx = m0 - f * (m0 - dragged.tx) + (1 / r.width) * 100;
+    expect(pinched.scale).toBeCloseTo(dragged.scale * f, 3);
+    expect(pinched.tx).toBeCloseTo(expectTx, 1);
+    pointer("pointerup", 21, cx + 40, cy);
+    pointer("pointerup", 22, cx + 102, cy);
+    await t.card.updateComplete;
+    // "Zoom in" now starts from the view on screen, not from before the drag.
+    const shown = t.transform();
+    await t.press("Zoom in");
+    const next = t.transform();
+    const fromShown = (50 - shown.tx) / shown.scale;
+    expect((50 - next.tx) / next.scale).toBeCloseTo(fromShown, 1);
+  });
+
+  it("a drag that becomes a pinch whose fingers lift without moving commits the dragged view", async () => {
+    const t = await mount();
+    await t.press("Zoom in");
+    await t.press("Zoom in");
+    const el = t.lamp();
+    const r = t.plan().getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const pointer = (type: string, id: number, x: number) =>
+      el.dispatchEvent(new PointerEvent(type, {
+        pointerId: id, pointerType: "touch", isPrimary: id === 31, clientX: x, clientY: cy,
+        bubbles: true, composed: true, cancelable: true,
+      }));
+    pointer("pointerdown", 31, cx);
+    for (const dx of [10, 20, 30, 40]) {
+      pointer("pointermove", 31, cx + dx);
+      await frame();
+    }
+    const dragged = t.transform();
+    pointer("pointerdown", 32, cx + 100);
+    pointer("pointerup", 32, cx + 100);
+    pointer("pointerup", 31, cx + 40);
+    await t.card.updateComplete;
+    // The card's own state holds the dragged view: "Zoom in" zooms about the
+    // centre of what is on screen, not of the view from before the drag.
+    await t.press("Zoom in");
+    const next = t.transform();
+    expect((50 - next.tx) / next.scale).toBeCloseTo((50 - dragged.tx) / dragged.scale, 1);
+  });
+
+  it("moving both fingers together pans the zoomed plan", async () => {
+    const t = await mount();
+    await t.press("Zoom in");
+    await t.press("Zoom in");
+    const before = t.transform();
+    await pinch(t, [[-30, 0], [30, 0]], [[-50, 0], [10, 0]]);
+    const after = t.transform();
+    expect(after.scale).toBeCloseTo(before.scale, 3);
+    expect(after.tx).toBeLessThan(before.tx);
   });
 });

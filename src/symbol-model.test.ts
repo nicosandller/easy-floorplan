@@ -133,13 +133,13 @@ it("keeps the indoor palm inside 40×40 with a 120 cm crown", () => {
   expect(new Set(leaves.map(p => Math.round(p.z0 / 10))).size).toBeGreaterThanOrEqual(3);
 });
 
-it("ships the complete 35-model catalog, with awnings and curtains retaining the fallback", () => {
+it("ships the complete 36-model catalog, with awnings and curtains retaining the fallback", () => {
   expect(Object.keys(BUILTIN_SYMBOLS).filter(id => BUILTIN_SYMBOLS[id].model3d).sort()).toEqual([
     "airHandler", "bathtub", "bed", "bookcase", "bunkBed", "chair", "cornerShelf",
     "cornerShowerCurved", "desk", "dishwasher", "dresser", "dryer", "fishTank", "fridge",
-    "hotTub", "indoorPalm", "ladderShelf", "piano", "plant", "quarterTub", "roundTable",
-    "rug", "sectional", "sink", "sofa", "stairs", "stove", "table", "tallDresser", "toilet",
-    "tv", "vanity", "wardrobe", "washer", "waterHeater",
+    "grandPiano", "hotTub", "indoorPalm", "ladderShelf", "piano", "plant", "quarterTub",
+    "roundTable", "rug", "sectional", "sink", "sofa", "stairs", "stove", "table", "tallDresser",
+    "toilet", "tv", "vanity", "wardrobe", "washer", "waterHeater",
   ].sort());
   expect(BUILTIN_SYMBOLS.awning.model3d).toBeUndefined();
   expect(BUILTIN_SYMBOLS.curtain.model3d).toBeUndefined();

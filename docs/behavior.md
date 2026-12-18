@@ -105,47 +105,6 @@ anything.
 A room with an action bound announces itself as a button and takes a tab stop; a room that
 only zooms does not, exactly as before.
 
-## Devices that only appear up close
-
-A busy plan cannot show every minor sensor at full zoom and stay readable. `showOnlyWhenZoomed`
-keeps a device off the overview and brings it back when its room is zoomed into (issue #222):
-
-```yaml
-items:
-  - id: bath_humidity
-    entity: sensor.bathroom_humidity
-    kind: sensor
-    'x': 300
-    'y': 250
-    showOnlyWhenZoomed: true
-```
-
-Which room a device belongs to is answered from the plan itself: the area polygon it is drawn
-inside. Nothing to keep in step — move the device or redraw the room and the answer follows.
-
-For a device that belongs to a room without sitting inside it — a doorbell out on the porch, a
-thermostat in the hall — name the room with `area`, by its `id` or its `name`:
-
-```yaml
-  - id: doorbell
-    entity: binary_sensor.doorbell
-    'x': 960
-    'y': 560
-    showOnlyWhenZoomed: true
-    area: porch
-```
-
-`area` wins over where the device is drawn, so it also corrects a device that sits in the wrong
-polygon.
-
-Two things worth knowing before you use it:
-
-- A device with the flag and **no room to be in** — no `area`, and inside no polygon — never
-  appears on the card. The editor still draws it, so it stays selectable and fixable; the card
-  is simply doing what it was asked.
-- The way in is the room tap, so a room whose `tap_action` [replaces the zoom](#actions-on-rooms)
-  has no way to reveal its devices. Put that action on `hold_action` instead.
-
 ## Actions on furniture
 
 Furniture used to have exactly one thing it could do when clicked: change floor. A room
@@ -417,7 +376,126 @@ The mark's colour is `--fp-offline-mark`, falling back to the theme's `--error-c
 card-mod can recolour it without touching anything else. A device drawn as a bare ripple,
 or as a label with no badge, has nothing to cross out and takes the fade alone.
 
-## Advanced Hiding Logic
+## Visibility
+
+Four settings keep something off the card, each for a different reason:
+
+| You want to | Set | In the editor | On |
+| --- | --- | --- | --- |
+| Hide a device while its entity is off or idle | `hideWhenInactive` | **Only when active** | Devices |
+| Keep a device off the full plan until its room is zoomed into | [`showOnlyWhenZoomed`](#devices-that-only-appear-up-close) | **Only show when zoomed into its room** | Devices |
+| Show something only for some users, screens, times, places or states | [`visibility`](#visibility-conditions) | **Visibility** tab | Furniture and devices |
+| Hide a device, its badge or its state text by a state or threshold, of its own entity or another | [`enableHideByEntity` and the `hide…` keys](#advanced-hiding-logic) | **Hide by condition** options | Devices |
+
+On a device they add up: it is on the card only when none of them hides it. The one
+exception is whole-device advanced hiding, which takes the place of `hideWhenInactive`,
+so with both set only the advanced rule counts. The editor still draws a hidden device or
+piece of furniture, faded, so it stays selectable.
+
+### Devices that only appear up close
+
+A busy plan cannot show every minor sensor at full zoom and stay readable. `showOnlyWhenZoomed`
+keeps a device off the overview and brings it back when its room is zoomed into (issue #222):
+
+```yaml
+items:
+  - id: bath_humidity
+    entity: sensor.bathroom_humidity
+    kind: sensor
+    'x': 300
+    'y': 250
+    showOnlyWhenZoomed: true
+```
+
+Which room a device belongs to is answered from the plan itself: the area polygon it is drawn
+inside. Nothing to keep in step — move the device or redraw the room and the answer follows.
+
+For a device that belongs to a room without sitting inside it — a doorbell out on the porch, a
+thermostat in the hall — name the room with `area`, by its `id` or its `name`:
+
+```yaml
+  - id: doorbell
+    entity: binary_sensor.doorbell
+    'x': 960
+    'y': 560
+    showOnlyWhenZoomed: true
+    area: porch
+```
+
+`area` wins over where the device is drawn, so it also corrects a device that sits in the wrong
+polygon.
+
+Two things worth knowing before you use it:
+
+- A device with the flag and **no room to be in** — no `area`, and inside no polygon — never
+  appears on the card. The editor still draws it, so it stays selectable and fixable; the card
+  is simply doing what it was asked.
+- The way in is the room tap, so a room whose `tap_action` [replaces the zoom](#actions-on-rooms)
+  has no way to reveal its devices. Put that action on `hold_action` instead.
+
+### Visibility conditions
+
+<a name="conditional-furniture-visibility"></a><a name="conditional-device-visibility"></a>
+Furniture and devices take Home Assistant's native dashboard card `visibility` conditions
+(issues #310 and #407). When the conditions are unmet, the element vanishes from both the
+2D and the 3D view. A piece of furniture also clears its light glow masks and drops
+hit-testing, so clicks pass through to the floor or room below. A device's glow and light
+strip are not affected, the same as with [advanced hiding](#advanced-hiding-logic).
+
+Parked cars, office chairs and seasonal outdoor settings are typical furniture:
+
+```yaml
+furniture:
+  - id: garage_car
+    type: car
+    'x': 420
+    'y': 180
+    w: 90
+    h: 180
+    visibility:
+      - condition: state
+        entity: device_tracker.car
+        state: home
+```
+
+A phone-only simplification for a device, for example:
+
+```yaml
+items:
+  - id: hall_motion
+    entity: binary_sensor.hall_motion
+    x: 320
+    'y': 140
+    visibility:
+      - condition: screen
+        media_query: "(min-width: 768px)"
+```
+
+#### Supported conditions
+
+Both follow Home Assistant's native dashboard card visibility schema:
+- **`condition: state`**: matches entity state or attribute against `state` or `state_not` (single string or array of values). Requires an explicit `entity` or `entity_id`.
+- **`condition: numeric_state`**: compares numerical values against `above` and/or `below` thresholds (with optional helper thresholds). Requires an explicit `entity` or `entity_id`.
+- **`condition: screen`**: evaluates responsive CSS `media_query` expressions.
+- **`condition: user`**: checks if the current user ID is contained within `users`.
+- **`condition: time`**: evaluates time windows (`after`, `before` with midnight crossing support) and optional `weekdays` in server or local timezone.
+- **`condition: location`**: checks if the logged-in user's person is in target zones (`locations` / `target.entity_id`) or `away` (with outage fail-open protection).
+- **Logical groups**: nest complex logic using `and`, `or`, and `not` condition lists.
+
+Unsupported condition types (such as automation-only conditions) and conditions with a missing or empty entity fail closed (hidden).
+
+#### Fail-open outage protection
+
+If a referenced entity becomes `unavailable`, `unknown`, or is missing during a Home Assistant restart or integration reconnect, conditions fail open (the element remains visible), unless the rule explicitly tested for `unavailable` or `unknown`.
+
+#### Visual editor integration
+
+In the visual editor, hidden furniture and devices are drawn faded rather than disappearing,
+so they stay selectable, movable and editable. The **Visibility** tab shows a live status
+(`Visible on floorplan`, `Hidden on floorplan`, or `Always visible`) above Home Assistant's
+own condition builder. On a device, the older hide options sit above the builder.
+
+### Advanced hiding logic
 
 You can fine-tune when an item, its badge, or its state label is hidden. Instead of just hiding an element when its main entity is inactive, you can evaluate specific states, numeric thresholds, or even watch entirely different entities. 
 
@@ -455,69 +533,3 @@ a missing threshold, or a sensor gone `unavailable` under a numeric threshold al
 the item on screen, and `hideInvert` doesn't flip that. The exception is an outage you
 asked for by name: `hideMode: state` with `hideState: unavailable` does hide, so
 "hide the badge while this sensor is dead" works as written.
-
-## Conditional furniture visibility
-
-Furniture elements (such as parked cars, office chairs, or seasonal outdoor settings) can be dynamically shown or hidden using Home Assistant's native dashboard card `visibility` condition schema (issue #310). When conditions are unmet, the piece vanishes completely from both 2D top-down and 3D isometric perspectives, clears light glow masks, and drops hit-testing so pointer clicks pass through to the floor or room below.
-
-```yaml
-furniture:
-  - id: garage_car
-    type: car
-    'x': 420
-    'y': 180
-    w: 90
-    h: 180
-    visibility:
-      - condition: state
-        entity: device_tracker.car
-        state: home
-```
-
-### Supported conditions
-
-Furniture visibility follows Home Assistant's native dashboard card visibility schema:
-- **`condition: state`**: matches entity state or attribute against `state` or `state_not` (single string or array of values). Requires an explicit `entity` or `entity_id`.
-- **`condition: numeric_state`**: compares numerical values against `above` and/or `below` thresholds (with optional helper thresholds). Requires an explicit `entity` or `entity_id`.
-- **`condition: screen`**: evaluates responsive CSS `media_query` expressions.
-- **`condition: user`**: checks if the current user ID is contained within `users`.
-- **`condition: time`**: evaluates time windows (`after`, `before` with midnight crossing support) and optional `weekdays` in server or local timezone.
-- **`condition: location`**: checks if the logged-in user's person is in target zones (`locations` / `target.entity_id`) or `away` (with outage fail-open protection).
-- **Logical groups**: nest complex logic using `and`, `or`, and `not` condition lists.
-
-Unsupported condition types (such as automation-only conditions) and conditions with a missing or empty entity fail closed (hidden).
-
-### Fail-open outage protection
-
-If a referenced entity becomes `unavailable`, `unknown`, or is missing during a Home Assistant restart or integration reconnect, conditions fail open (the furniture remains visible), unless the rule explicitly tested for `unavailable` or `unknown`.
-
-### Visual Editor integration
-
-In the visual editor, hidden furniture renders dimmed (`opacity: 0.35`, `.card-hidden`) rather than disappearing, ensuring it remains selectable, movable, and editable. The editor inspector features a dedicated **Visibility** category with a live preview pill (`Visible on floorplan`, `Hidden on floorplan`, or `Always visible`) and Home Assistant's native `<ha-card-conditions-editor>` condition builder.
-
-## Conditional device visibility
-
-Devices take the same `visibility` conditions as furniture (issue #407): state,
-numeric state, screen, user, time, location, and `and` / `or` / `not`. A device
-whose conditions fail drops off the card; in the editor it is dimmed so it stays
-selectable. Conditions that can't be evaluated fail open, as above.
-
-This sits beside the older [Advanced Hiding Logic](#advanced-hiding-logic): a
-device shows only when both allow it. Its glow and light strip are not affected,
-the same as with the older option.
-
-A phone-only simplification, for example:
-
-```yaml
-items:
-  - id: hall_motion
-    entity: binary_sensor.hall_motion
-    x: 320
-    'y': 140
-    visibility:
-      - condition: screen
-        media_query: "(min-width: 768px)"
-```
-
-In the editor the conditions builder is under **Visibility**, below the older
-hide options.

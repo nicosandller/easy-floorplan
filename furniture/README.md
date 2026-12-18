@@ -3,10 +3,11 @@
 Every glyph the card draws lives in this directory, one JSON file per symbol. Adding a new
 one is adding a file — no code and no build step. Keep the symbol catalogue in step with the
 `FurnitureType` union in [`src/types.ts`](../src/types.ts), which is what a hand-written
-config autocompletes against. Add the id there and to the expected catalogue in
-`src/symbols.test.ts`. Run both `src/symbols.test.ts` and `src/render.test.ts` when
-adding or changing a symbol. The rendering/default-size checks automatically cover
-every shipped symbol through `BUILTIN_SYMBOLS`; do not replace that with a manual list.
+config autocompletes against. Add the id there and to the expected catalogues in
+`src/symbols.test.ts` and `src/symbol-model.test.ts`. Run both `src/symbols.test.ts` and
+`src/render.test.ts` when adding or changing a symbol. The rendering/default-size checks
+automatically cover every shipped symbol through `BUILTIN_SYMBOLS`; do not replace that with
+a manual list.
 
 **A symbol is geometry, not markup.** It is a list of primitives with numeric attributes,
 and the card builds the SVG elements itself. Nothing here is ever parsed as markup, which
@@ -214,8 +215,8 @@ to use the previous block at its usual wall-relative height. The canvas reserves
 space for visible models above low walls. Switching these options off preserves
 the saved cut height, and 2D rendering is unchanged.
 
-35 built-in symbols have detailed 3D models. `awning` and `curtain` keep the
-block fallback. Tables are 80 cm; the stairs model is 220 cm tall.
+All but two of the built-in symbols have detailed 3D models. `awning` and `curtain`
+keep the block fallback. Tables are 80 cm; the stairs model is 220 cm tall.
 Heights still use the plan coordinate scale directly; automatic vertical scaling
 when resizing a furniture footprint is not part of these controls.
 
