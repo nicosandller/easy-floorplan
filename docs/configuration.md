@@ -213,6 +213,8 @@ distorted anyway.
       corners: { tl: { x: 675, 'y': 88 }, tr: { x: 703, 'y': 144 }, bl: { x: 675, 'y': 112 } }
   ```
 
+  ![A TV in a rendered demo apartment showing the player's picture, changing with it, and an all-black capture skipped](img/screens.gif)
+
 ### Background images on older WebViews
 
 An older WebView can leave a device badge visible while the plan and background
