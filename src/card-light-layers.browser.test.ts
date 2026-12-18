@@ -112,4 +112,23 @@ describe("overlays", () => {
     // Its fade is over: gone from the page.
     expect(t.anyOverlay()).toBeNull();
   });
+
+  it("forgets the last floor's overlays on a floor without any", async () => {
+    const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+    const cfg = config();
+    const floors = cfg.floors!;
+    floors.push({ ...floors[0], id: `u-${seq++}`, name: "Upper", lightLayers: undefined, overlays: undefined });
+    card.setConfig(cfg);
+    card.hass = hassWith("on", "home");
+    document.body.append(card);
+    await card.updateComplete;
+    const bookkeeping = card as unknown as { _overlayFrame: unknown[]; _activeFloorId?: string };
+    (card as unknown as { _activeFloorId?: string })._activeFloorId = floors[1].id;
+    await card.updateComplete;
+    expect(card.shadowRoot!.querySelector(".fp-overlay")).toBeNull();
+    // Nothing from the ground floor is replayed on the next update.
+    card.hass = hassWith("off", "not_home");
+    await card.updateComplete;
+    expect(bookkeeping._overlayFrame).toEqual([]);
+  });
 });

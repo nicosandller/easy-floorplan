@@ -1345,7 +1345,11 @@ export class FloorplanCard extends LitElement {
   private _trackOverlayFades(): void {
     const now = Date.now();
     let went = false;
-    for (const { key, shown } of this._overlayFrame) {
+    // Each frame is read once: a render that draws no overlays (another
+    // floor, no image) leaves it empty instead of replaying the last one.
+    const frame = this._overlayFrame;
+    this._overlayFrame = [];
+    for (const { key, shown } of frame) {
       if (shown) {
         this._overlayShown.add(key);
         this._overlayHiddenAt.delete(key);
