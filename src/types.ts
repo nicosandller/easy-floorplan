@@ -740,6 +740,16 @@ export interface ItemReading {
  */
 export type LabelPosition = "below" | "left" | "right" | "above" | "auto";
 
+/** See {@link FloorItem.follow}. */
+export interface FollowRoom {
+  /** Entity whose state is the room's name (or a key of `at`). */
+  entity: string;
+  /** Explicit position per state, checked before the room names. */
+  at?: Record<string, { x: number; y: number }>;
+  /** Gap between devices sharing a room, canvas units. Default 44. */
+  spacing?: number;
+}
+
 /** An entity icon placed on the plan. */
 export interface FloorItem {
   id: string;
@@ -871,6 +881,17 @@ export interface FloorItem {
    * by every other badge content.
    */
   picture?: string;
+  /**
+   * Move this device to whichever room an entity names: a room-presence
+   * sensor (Bermuda, ESPresense, a robot vacuum's "current room") whose state
+   * is a room's name. The device sits at that room's label point, or at the
+   * position `at` gives for that state, and glides there when the state
+   * changes. A state that names no room (away, unknown) hides it. Several
+   * devices in the same room line up side by side, `spacing` apart.
+   * Combine with `badgeContent: "picture"` on a person for a photo that
+   * floats in the room they are in.
+   */
+  follow?: FollowRoom;
   /**
    * Which of this device's own entities the badge reads while
    * `badgeContent: "value"` (issue #136) — the main `entity`, or one of its

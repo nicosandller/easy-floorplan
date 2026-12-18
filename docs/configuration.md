@@ -360,6 +360,44 @@ reading falls back to the icon when absent or null. Automatic selection may
 choose another numeric reading. A `brightness` attribute from another entity
 domain stays raw.
 
+### Follow a room
+
+`follow` moves a device to whichever room an entity names: a room-presence sensor
+(Bermuda, ESPresense, a vacuum's "current room") whose state is a room's name. With a
+person and `badgeContent: picture`, their photo floats in the room they are in and glides
+to the next one as they move.
+
+```yaml
+items:
+  - id: florian
+    entity: person.florian
+    badgeContent: picture
+    follow:
+      entity: sensor.bermuda_florian_phone_area   # state: "Kitchen", "Guest Room", …
+      at:                                          # optional: exact spot for a state
+        Garage: { x: 210, 'y': 160 }
+      spacing: 44                                  # gap when several share a room
+    visibility:
+      - { condition: state, entity: person.florian, state: home }
+```
+
+![Two people's photos following their room sensors: one moves from the living room to the kitchen and back, the other from the kitchen to the bedroom; two in the same room line up side by side.](img/follow-room.gif)
+
+- The device sits at the label point of the [area](#area) whose `name` (or `id`) matches the
+  state, ignoring case, or at the `at` position given for that state. `x` / `y` are not used
+  while it follows.
+- A state that names no room (`unknown`, `not_home`, a room this plan doesn't have) hides
+  the device. Add a `visibility` condition to show it only while the person is home.
+- Devices in the same room line up side by side around its point, in list order.
+- It glides between rooms (1.2 s, off with reduced motion).
+- Only the rooms of the floor on screen are searched: a state naming a room on another
+  floor hides the device here. Add the device to each floor (with that floor's rooms or
+  `at` positions) to show it wherever it is.
+- Devices sharing a room use one gap, the `spacing` of the first of them.
+- What still uses the device's own `x` / `y`: its [cast light](#cast-light) glow, sun
+  dimming around it, and the room check of "only when zoomed". For a person's photo none of
+  these apply; for a lamp that follows a room, keep them in mind.
+
 ### Cast light
 
 Set `glow: true` on a light and it pools its own color and brightness onto the plan,

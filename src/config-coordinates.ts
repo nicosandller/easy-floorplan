@@ -22,6 +22,11 @@ export function validateYCoordinates(config: FloorplanCardConfig): void {
       const list = f[key];
       if (Array.isArray(list)) list.forEach((p, i) => point(p, `${prefix}${key}[${i}]`));
     }
+    // A following device's explicit positions (FloorItem.follow.at).
+    if (Array.isArray(f.items)) f.items.forEach((it, i) => {
+      const at = (it as { follow?: { at?: unknown } })?.follow?.at;
+      if (at && typeof at === "object") for (const [k, p] of Object.entries(at)) point(p, `${prefix}items[${i}].follow.at.${k}`);
+    });
     if (Array.isArray(f.areas)) f.areas.forEach((area, i) => {
       if (Array.isArray(area?.points)) area.points.forEach((p: unknown, j: number) =>
         point(p, `${prefix}areas[${i}].points[${j}]`));

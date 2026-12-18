@@ -1,4 +1,5 @@
 import { windowPanes, paneOpening } from "./window-panes";
+import { followPositions } from "./follow-room";
 import { FurnitureModelCache } from "./furniture-model-cache";
 import { furnitureModelBounds, normalizeElevationFrom } from "./symbol-model";
 import { LitElement, html, css, svg, nothing, type TemplateResult, type PropertyValues } from "lit";
@@ -2355,7 +2356,9 @@ export class FloorplanCard extends LitElement {
     c: FloorplanCardConfig,
     rot: number,
     scale: OverlayScale,
-    renderHass: RenderHass | undefined
+    renderHass: RenderHass | undefined,
+    /** Where a following device's room is (FloorItem.follow), overriding x/y. */
+    followAt?: { x: number; y: number }
   ): TemplateResult {
     const on = this._isOn(item, renderHass);
     // Name/state composition lives in itemBadgeLabel, including #39's
@@ -2497,7 +2500,7 @@ export class FloorplanCard extends LitElement {
     // Keep ceiling-mounted badges visible at the wall cut, while preserving
     // their physical height in the configuration. Furniture may use a taller cut.
     const badgeHeight = Math.min(normalizeElevationFrom(item.elevation?.from) ?? 0, normalizeWallHeight(c.wallHeight));
-    const { p, d } = this._display(item.x, item.y, c, rot, badgeHeight);
+    const { p, d } = this._display(followAt?.x ?? item.x, followAt?.y ?? item.y, c, rot, badgeHeight);
     // Only a device that answers is a button (issue #134) — the press effect,
     // the pointer cursor, the `button` role, the tab stop and the gesture
     // listeners all hang off this one fact.
@@ -2511,7 +2514,7 @@ export class FloorplanCard extends LitElement {
     const interactive = itemIsInteractive(item);
     return html`
       <div
-        class="item fp-item ${on ? "on" : "off"} ${offline ? "offline" : ""} ${stateColor
+        class="item fp-item ${followAt ? "following" : ""} ${on ? "on" : "off"} ${offline ? "offline" : ""} ${stateColor
         ? "state-colored"
         : ""} ${inactiveColor ? "inactive-colored" : ""} ${interactive ? "interactive" : ""}"
         data-id=${cssIdent(item.id) ?? nothing}
@@ -3166,6 +3169,8 @@ export class FloorplanCard extends LitElement {
     // everything below — the wrapper, the overlay's counter-scale, the
     // zoom-out button — reads this one value either way.
     const zoomControls = c.zoomControls === true;
+    // Devices that follow a room (FloorItem.follow): where each one is now.
+    const follow = followPositions(active.items, active.areas, renderHass);
     const zoom = zoomControls && this._viewZoom ? this._viewZoom : roomZoom;
     this._shownZoom = zoom;
     const pannable = zoomControls && !isWholePlan(zoom);
@@ -3580,6 +3585,7 @@ export class FloorplanCard extends LitElement {
           // editor still draws them, dimmed, so they stay editable.
           active.items.filter(
             (it) =>
+              (!it.follow || !!follow.get(it)) &&
               !itemHiddenWhenInactive(
                 it,
                 it.entity ? renderHass?.states[it.entity]?.state : undefined,
@@ -3588,7 +3594,7 @@ export class FloorplanCard extends LitElement {
               && isItemVisible(it, effHass)
           ),
           (it, i) => it.id || i,
-          (it) => this._renderItem(it, c, rot, scale, renderHass)
+          (it) => this._renderItem(it, c, rot, scale, renderHass, follow.get(it) ?? undefined)
         )}
             ${repeat(
           visiblePanels,
@@ -4471,6 +4477,13 @@ export class FloorplanCard extends LitElement {
       display: flex;
       flex-direction: column;
       align-items: center;
+    }
+    /* A device following a room (FloorItem.follow) glides to the new room. */
+    .item.following {
+      transition: transform 0.4s ease, left 1.2s ease-in-out, top 1.2s ease-in-out;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .item.following { transition: transform 0.4s ease; }
     }
     .item .badge,
     .item .label {
