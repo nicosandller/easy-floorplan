@@ -1,4 +1,5 @@
 import { windowPanes, paneOpening } from "./window-panes";
+import { gainMatrix, lightLayerPaints, overlayPaints } from "./light-layers";
 import { followPositions } from "./follow-room";
 import { FurnitureModelCache } from "./furniture-model-cache";
 import { furnitureModelBounds, normalizeElevationFrom } from "./symbol-model";
@@ -298,6 +299,16 @@ function floorMemoryKey(floors: readonly Floor[]): string {
   return floors.map((f) => f.id).join("|");
 }
 
+/** How long an overlay (Floor.overlays) takes to fade in or out. */
+const OVERLAY_FADE_MS = 600;
+/**
+ * Light layers add with `mix-blend-mode: plus-lighter`. A browser without it
+ * would draw the mostly-black pictures over the plan, so they are skipped.
+ */
+const PLUS_LIGHTER = typeof CSS === "undefined" || typeof CSS.supports !== "function"
+  ? true
+  : CSS.supports("mix-blend-mode", "plus-lighter");
+
 @customElement("easy-floorplan-card")
 export class FloorplanCard extends LitElement {
   private readonly _furnitureModelCache = new FurnitureModelCache();
@@ -339,6 +350,12 @@ export class FloorplanCard extends LitElement {
     view?: AreaZoomTransform;
   };
   private _panFrame?: number;
+  /** Overlays shown on the last render, and when the others were hidden (for the fade). */
+  private _overlayShown = new Set<string>();
+  private _overlayHiddenAt = new Map<string, number>();
+  /** What the last render drew, handed from render() to updated(). */
+  private _overlayFrame: { key: string; shown: boolean }[] = [];
+  private _overlayFadeTimer?: ReturnType<typeof setTimeout>;
   /** Fingers down on the plan (touch only), for the two-finger pinch. */
   private _touches = new Map<number, { x: number; y: number }>();
   /** A two-finger pinch in progress: where it started and the view it started from. */
@@ -712,6 +729,7 @@ export class FloorplanCard extends LitElement {
 
   protected updated(changed: PropertyValues): void {
     super.updated(changed);
+    this._trackOverlayFades();
     this._watchPlanFit();
     this._syncAutoLabels();
     if (changed.has("hass") || changed.has("_activeFloorId")) {
@@ -1319,7 +1337,38 @@ export class FloorplanCard extends LitElement {
     return item.name ?? entityNameText(renderHass, item.entity) ?? item.entity ?? "";
   }
 
+  /**
+   * The overlay fade's bookkeeping (Floor.overlays), after each render: an
+   * overlay that just went gets the time it went, and one render once its fade
+   * is over drops it from the page.
+   */
+  private _trackOverlayFades(): void {
+    const now = Date.now();
+    let went = false;
+    // Each frame is read once: a render that draws no overlays (another
+    // floor, no image) leaves it empty instead of replaying the last one.
+    const frame = this._overlayFrame;
+    this._overlayFrame = [];
+    for (const { key, shown } of frame) {
+      if (shown) {
+        this._overlayShown.add(key);
+        this._overlayHiddenAt.delete(key);
+      } else if (this._overlayShown.delete(key)) {
+        this._overlayHiddenAt.set(key, now);
+        went = true;
+      }
+    }
+    if (!went) return;
+    if (this._overlayFadeTimer) clearTimeout(this._overlayFadeTimer);
+    this._overlayFadeTimer = setTimeout(() => {
+      this._overlayFadeTimer = undefined;
+      this.requestUpdate();
+    }, OVERLAY_FADE_MS + 50);
+  }
+
   public disconnectedCallback(): void {
+    if (this._overlayFadeTimer) clearTimeout(this._overlayFadeTimer);
+    this._overlayFadeTimer = undefined;
     this._replayController.stopReplayLoop();
     this._openingTween.stop();
     this._rotation.finish();
@@ -3296,6 +3345,67 @@ export class FloorplanCard extends LitElement {
                           opacity=${active.imageOpacity ?? 1}
                           style=${bgImage.filter ? `filter: ${bgImage.filter}` : nothing} />`
               : nothing}
+            ${(() => {
+              // Rendered light over the floor image (Floor.lightLayers): each
+              // picture is added (plus-lighter) at its lamp's brightness and
+              // colour, or the sun's — see light-layers.ts.
+              const skyNow = { time: replayState.enabled ? replayState.currentTime * 1000 : Date.now(), location: this.hass?.config };
+              // Without plus-lighter (older WebViews) a mostly-black layer
+              // would cover the plan: skip the layers rather than fail dark.
+              if (!PLUS_LIGHTER) return nothing;
+              const paints = lightLayerPaints(active, c, renderHass, skyNow);
+              if (!paints.length) return nothing;
+              return svg`<g class="fp-light-layers">
+                ${paints.map((p, i) => {
+                  const fid = `${this._wallMaskId}-ll-${i}`;
+                  return svg`<filter id=${fid} color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=${gainMatrix(p.gain)} /></filter>
+                    <image class="fp-light-layer" href=${p.href} x="0" y="0" width=${c.width} height=${c.height}
+                      preserveAspectRatio=${imageFitRatio(active.imageFit)}
+                      filter=${`url(#${fid})`} style="mix-blend-mode: plus-lighter" />`;
+                })}
+              </g>`;
+            })()}
+            ${(() => {
+              // Things that come and go (Floor.overlays): the cut-out with its
+              // own light added on top, clipped to the cut-out's alpha, so a
+              // car is lit like the driveway around it — see light-layers.ts.
+              const ovs = overlayPaints(active, c, renderHass, { time: replayState.enabled ? replayState.currentTime * 1000 : Date.now(), location: this.hass?.config });
+              if (!ovs.length) return nothing;
+              // Fade (OVERLAY_FADE_MS): an overlay is drawn while shown, and
+              // for the fade after it goes (with its light, so it fades out
+              // lit). One that never showed is not in the page at all, so it
+              // is not downloaded; it fades in through @starting-style. This
+              // only reads the bookkeeping; updated() keeps it.
+              const now = Date.now();
+              const keys = ovs.map((o, k) => `${active.id}|${k}|${o.href}`);
+              this._overlayFrame = ovs.map((o, k) => ({ key: keys[k], shown: o.shown }));
+              const fading = ovs.map((o, k) => {
+                if (o.shown) return false;
+                if (this._overlayShown.has(keys[k])) return true; // just went: updated() starts its clock
+                const at = this._overlayHiddenAt.get(keys[k]);
+                return at !== undefined && now - at < OVERLAY_FADE_MS;
+              });
+              if (!ovs.some((o, k) => o.shown || fading[k])) return nothing;
+              const fit = imageFitRatio(active.imageFit);
+              return svg`<g class="fp-overlays">
+                ${ovs.map((o, k) => {
+                  if (!o.shown && !fading[k]) return nothing;
+                  const mid = `${this._wallMaskId}-ov-${k}`;
+                  return svg`<mask id=${mid} maskUnits="userSpaceOnUse" x="0" y="0" width=${c.width} height=${c.height} style="mask-type: alpha">
+                      <image href=${o.href} x="0" y="0" width=${c.width} height=${c.height} preserveAspectRatio=${fit} />
+                    </mask>
+                    <g class="fp-overlay ${o.shown ? "shown" : ""}" mask=${`url(#${mid})`} style="isolation: isolate">
+                      <image href=${o.href} x="0" y="0" width=${c.width} height=${c.height} preserveAspectRatio=${fit} />
+                      ${(PLUS_LIGHTER ? o.paints : []).map((p, i) => {
+                        const fid = `${mid}-ll-${i}`;
+                        return svg`<filter id=${fid} color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=${gainMatrix(p.gain)} /></filter>
+                          <image href=${p.href} x="0" y="0" width=${c.width} height=${c.height} preserveAspectRatio=${fit}
+                            filter=${`url(#${fid})`} style="mix-blend-mode: plus-lighter" />`;
+                      })}
+                    </g>`;
+                })}
+              </g>`;
+            })()}
             ${active.areas?.map((a, areaIndex) => {
                 // Rooms answer gestures now (issue #181). The hit target is
                 // unconditional, as it always was — every room zooms — so only
@@ -4014,6 +4124,16 @@ export class FloorplanCard extends LitElement {
       .plan-zoom {
         transition: none;
       }
+    }
+    /* Overlays (Floor.overlays) fade in and out rather than snapping. */
+    .fp-overlay { opacity: 0; transition: opacity 0.6s ease; }
+    .fp-overlay.shown { opacity: 1; }
+    /* A newly drawn overlay fades in from 0 (where @starting-style is supported). */
+    @starting-style {
+      .fp-overlay.shown { opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .fp-overlay { transition: none; }
     }
     /* Free zoom (issue #446). The gesture is claimed only while there is
        something to pan: an unzoomed plan keeps the page's own touch scrolling. */
