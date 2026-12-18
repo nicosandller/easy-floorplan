@@ -86,6 +86,7 @@ import { projectPlanPoint, projectedCanvasSize, type DisplayFrame } from "./proj
 // direction. Re-exported so it reads as one of these helpers at every call
 // site, which is what it is.
 import { openingIsPassage, openingIsSkylight } from "./types";
+import { isSensorOutage } from "./types";
 import { moonIllumination, moonPosition } from "./moon";
 import { collectConditionEntities } from "./furniture-visibility";
 export { openingIsPassage, openingIsSkylight };
@@ -2022,13 +2023,6 @@ export function itemBadgeLabel(
 }
 
 /**
- * States that mean "the sensor did not answer" rather than a value. A hide
- * rule has to treat these differently from a real reading — see
- * `checkHideCondition`.
- */
-const HIDE_OUTAGE_STATES = new Set(["unavailable", "unknown"]);
-
-/**
  * Whether a hide condition — threshold or state match — is currently met.
  * Shared by the whole-item, badge and state-text variants so a fix lands once
  * instead of three times.
@@ -2092,7 +2086,7 @@ export function checkHideCondition(
     const strMatch = String(stateMatch).trim().toLowerCase();
 
     // An outage counts only when it is what the user asked for.
-    if (HIDE_OUTAGE_STATES.has(strState) && !HIDE_OUTAGE_STATES.has(strMatch)) {
+    if (isSensorOutage(strState) && !isSensorOutage(strMatch)) {
       return false;
     }
 
@@ -2554,7 +2548,7 @@ const ACTIVE_STATES: Record<string, ReadonlySet<string>> = {
  * showing locked.
  */
 export function entityIsActive(entityId: string | undefined, state: string | undefined): boolean {
-  if (!state || state === "unavailable" || state === "unknown") return false;
+  if (!state || isSensorOutage(state)) return false;
   const domain = entityId?.split(".")[0] ?? "";
   const active = ACTIVE_STATES[domain];
   return active ? active.has(state) : isEntityOn(state);
@@ -3001,6 +2995,18 @@ export function furnitureFloorTarget(
     }
   }
   return next && next.id !== activeFloorId ? next.id : undefined;
+}
+
+/**
+ * The floor a `?floor=` URL value names: by id, else by `haFloor`, which reads
+ * better in a link than a generated id.
+ */
+export function floorFromUrl(
+  floors: readonly { id: string; haFloor?: string }[],
+  value: string | null | undefined,
+): string | undefined {
+  if (!value) return undefined;
+  return (floors.find((f) => f.id === value) ?? floors.find((f) => f.haFloor === value))?.id;
 }
 
 /**
@@ -3960,15 +3966,6 @@ export function openingIsPressable(
   return (["tap", "hold", "double_tap"] as const).some((g) =>
     hasAction(openingActionForGesture(o, g, featuresOf)?.config),
   );
-}
-
-/**
- * A sensor-outage state — we have no reliable reading, so callers must fail
- * **closed** and, crucially, never let `invert` flip an outage into "open"
- * (matches {@link trackerPresenceDetected}).
- */
-function isSensorOutage(state: string | undefined): boolean {
-  return state === "unavailable" || state === "unknown";
 }
 
 /**
@@ -7679,7 +7676,7 @@ export function trackerSensorReading(
 ): number | null {
   if (!entity || !states) return null;
   const raw = states[entity]?.state;
-  if (raw == null || raw === "unavailable" || raw === "unknown") return null;
+  if (raw == null || isSensorOutage(raw)) return null;
   const n = Number(raw);
   return Number.isFinite(n) ? n : null;
 }

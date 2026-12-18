@@ -5,6 +5,7 @@ import {
   MAX_PLAN_ZOOM,
   panBy,
   pastPanThreshold,
+  pinchView,
   stepZoom,
   wheelZoomFactor,
   ZOOM_STEP,
@@ -146,5 +147,41 @@ describe("wheelZoomFactor", () => {
     expect(wheelZoomFactor(10_000)).toBeCloseTo(1 / ZOOM_STEP);
     expect(wheelZoomFactor(-3, 1)).toBeGreaterThan(wheelZoomFactor(-3, 0));
     expect(wheelZoomFactor(NaN)).toBe(1);
+  });
+});
+
+describe("pinchView", () => {
+  it("spreading the fingers zooms in about where they met", () => {
+    const v = pinchView(IDENTITY_ZOOM, 100, 200, { fx: 0.25, fy: 0.25 }, { fx: 0.25, fy: 0.25 });
+    expect(v.scale).toBeCloseTo(2);
+    // the plan point at 25 %/25 % stays under the fingers
+    expect((25 - v.txPercent) / v.scale).toBeCloseTo(25);
+    expect((25 - v.tyPercent) / v.scale).toBeCloseTo(25);
+  });
+
+  it("moving both fingers pans by the midpoint's travel", () => {
+    const from = { scale: 2, txPercent: -50, tyPercent: -50 };
+    const v = pinchView(from, 100, 100, { fx: 0.5, fy: 0.5 }, { fx: 0.6, fy: 0.4 });
+    expect(v.scale).toBeCloseTo(2);
+    expect(v.txPercent).toBeCloseTo(-40);
+    expect(v.tyPercent).toBeCloseTo(-60);
+  });
+
+  it("pinching in past the whole plan stops at the whole plan", () => {
+    const v = pinchView({ scale: 2, txPercent: -50, tyPercent: -50 }, 200, 50, { fx: 0.5, fy: 0.5 }, { fx: 0.5, fy: 0.5 });
+    expect(isWholePlan(v)).toBe(true);
+    expect(v).toEqual(IDENTITY_ZOOM);
+  });
+
+  it("never pans the plan's edge inside the box", () => {
+    const v = pinchView(IDENTITY_ZOOM, 100, 150, { fx: 0.1, fy: 0.1 }, { fx: 0.9, fy: 0.9 });
+    expect(v.txPercent).toBeLessThanOrEqual(0);
+    expect(v.tyPercent).toBeLessThanOrEqual(0);
+  });
+
+  it("a degenerate distance or a NaN leaves the view as it was", () => {
+    const from = { scale: 2, txPercent: -30, tyPercent: -20 };
+    expect(pinchView(from, 0, 100, { fx: 0.5, fy: 0.5 }, { fx: 0.5, fy: 0.5 })).toEqual(from);
+    expect(pinchView(from, 100, 120, { fx: Number.NaN, fy: 0.5 }, { fx: 0.5, fy: 0.5 })).toEqual(from);
   });
 });
