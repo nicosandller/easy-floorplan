@@ -5805,6 +5805,91 @@ describe("editor drag", () => {
   });
 });
 
+describe("lock all (issue #471)", () => {
+  const LOCK_ALL_KEY = "easy-floorplan:lock-all";
+  afterEach(() => {
+    document.body.innerHTML = "";
+    localStorage.removeItem(LOCK_ALL_KEY);
+  });
+
+  async function drag(t: Awaited<ReturnType<typeof mountEditor>>) {
+    const from = center(t.item());
+    pointer(t.item(), "pointerdown", from.x, from.y);
+    pointer(t.item(), "pointermove", from.x + 40, from.y + 30);
+    await frame();
+    await frame();
+    await t.ed.updateComplete;
+    pointer(t.item(), "pointerup", from.x + 40, from.y + 30);
+    await t.ed.updateComplete;
+  }
+
+  it("selects but does not drag while on, and restores dragging when off", async () => {
+    localStorage.removeItem(LOCK_ALL_KEY);
+    const t = await mountEditor();
+    const toggle = () => t.ed.shadowRoot!.querySelector<HTMLButtonElement>("button.lock-all")!;
+    expect(toggle().getAttribute("aria-pressed")).toBe("false");
+
+    toggle().click();
+    await t.ed.updateComplete;
+    expect(toggle().getAttribute("aria-pressed")).toBe("true");
+    expect(localStorage.getItem(LOCK_ALL_KEY)).toBe("1");
+
+    await drag(t);
+    expect(t.emitted).toHaveLength(0);
+    expect((t.ed as any)._selection).toEqual([{ kind: "item", id: "lamp" }]);
+
+    toggle().click();
+    await t.ed.updateComplete;
+    expect(localStorage.getItem(LOCK_ALL_KEY)).toBeNull();
+
+    await drag(t);
+    expect(t.emitted).toHaveLength(1);
+    expect(itemPosition(t.emitted[0])).not.toEqual(ITEM_START);
+    // Never written into the plan: per-element locks are left untouched.
+    expect(t.emitted[0].floors![0].items[0].locked).toBeUndefined();
+  });
+
+  it("is remembered per browser", async () => {
+    localStorage.setItem(LOCK_ALL_KEY, "1");
+    const t = await mountEditor();
+    expect(t.ed.shadowRoot!.querySelector("button.lock-all")!.getAttribute("aria-pressed")).toBe("true");
+    await drag(t);
+    expect(t.emitted).toHaveLength(0);
+  });
+
+  it("blocks arrow-key nudge", async () => {
+    localStorage.setItem(LOCK_ALL_KEY, "1");
+    const t = await mountEditor();
+    (t.ed as any)._selection = [{ kind: "item", id: "lamp" }];
+    await t.ed.updateComplete;
+
+    t.ed.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, composed: true, cancelable: true })
+    );
+    await t.ed.updateComplete;
+    expect(t.emitted).toHaveLength(0);
+    expect(itemPosition((t.ed as any)._config)).toEqual(ITEM_START);
+  });
+
+  it("hides the handles of a selected room", async () => {
+    const points = [
+      { x: 100, y: 100 },
+      { x: 200, y: 100 },
+      { x: 200, y: 200 },
+      { x: 100, y: 200 },
+    ];
+    localStorage.removeItem(LOCK_ALL_KEY);
+    const unlocked = await mountAreaEditor(points);
+    expect(unlocked.shadowRoot!.querySelectorAll("circle.handle").length).toBeGreaterThan(0);
+    document.body.innerHTML = "";
+
+    localStorage.setItem(LOCK_ALL_KEY, "1");
+    const locked = await mountAreaEditor(points);
+    expect(locked.shadowRoot!.querySelectorAll("circle.handle").length).toBe(0);
+    expect(locked.shadowRoot!.querySelectorAll(".area-edge-hit").length).toBe(0);
+  });
+});
+
 describe("LED strip ends (issue #298)", () => {
   afterEach(() => {
     document.body.innerHTML = "";
