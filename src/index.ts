@@ -1,6 +1,7 @@
 import { AreaFloorplanCard } from "./area-card";
 import { FloorplanCard } from "./floorplan-card";
 import "./editor";
+import "./area-editor";
 import { version } from "../package.json";
 
 export { FloorplanCard, AreaFloorplanCard };
@@ -20,7 +21,7 @@ w.customCards.push({
 w.customCards.push({
   type: "easy-floorplan-area-card",
   name: "Easy Floorplan Area",
-  description: "Share an existing floorplan with independent view settings. Configure the source in YAML.",
+  description: "Share an existing floorplan with independent view settings. Choose the source with the visual editor.",
   preview: false,
   documentationURL: "https://github.com/nicosandller/easy-floorplan/blob/main/docs/shared-floorplan.md",
 });
