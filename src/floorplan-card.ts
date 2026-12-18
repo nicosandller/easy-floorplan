@@ -1,3 +1,4 @@
+import { planFinish } from "./wall-finish";
 import { windowPanes, paneOpening } from "./window-panes";
 import { gainMatrix, lightLayerPaints, overlayPaints } from "./light-layers";
 import { followPositions } from "./follow-room";
@@ -1684,6 +1685,16 @@ export class FloorplanCard extends LitElement {
       animate && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? OPENING_TWEEN_MS : 0
     );
     const map = (x: number, y: number) => rotatePlanPoint(x, y, c.width, c.height, rot);
+    const mapWall = (w: Wall) => {
+      const a = map(w.x1, w.y1);
+      const b = map(w.x2, w.y2);
+      const { leftColor, rightColor, leftTexture, rightTexture } = w;
+      return {
+        ...(c.appearance !== "line-art" && { leftColor, rightColor, leftTexture, rightTexture }),
+        id: w.id, kind: w.kind, height: w.height, x1: a.x, y1: a.y, x2: b.x, y2: b.y,
+        thickness: wallThickness(w.thickness) * (isRailing(w) ? RAILING_WEIGHT : 1),
+      };
+    };
     const baseWallHeight = normalizeWallHeight(c.wallHeight);
     const outdoorWallHeight = baseWallHeight * OUTDOOR_WALL_HEIGHT_MULTIPLIER;
     const solids: IsoSolid[] = [];
@@ -1776,14 +1787,7 @@ export class FloorplanCard extends LitElement {
           }
         }
 
-        const mappedWalls = lvlWalls.map((w) => {
-          const a = map(w.x1, w.y1);
-          const b = map(w.x2, w.y2);
-          return {
-            id: w.id, kind: w.kind, height: w.height, x1: a.x, y1: a.y, x2: b.x, y2: b.y,
-            thickness: wallThickness(w.thickness) * (isRailing(w) ? RAILING_WEIGHT : 1)
-          };
-        });
+        const mappedWalls = lvlWalls.map(mapWall);
         const mappedOpenings = lvlOpenings.map((o) => {
           const p = map(o.x, o.y);
           return { x: p.x, y: p.y, length: o.length, angle: o.angle + rot, type: o.type, sill: o.sill };
@@ -1807,14 +1811,7 @@ export class FloorplanCard extends LitElement {
       }
 
       const ownWalls = standingWalls.filter((w) => !indoorFloors.some((f) => f.walls.some((iw) => isSameWallSegment(w, iw))));
-      const mappedOwnWalls = ownWalls.map((w) => {
-        const a = map(w.x1, w.y1);
-        const b = map(w.x2, w.y2);
-        return {
-          id: w.id, kind: w.kind, height: w.height, x1: a.x, y1: a.y, x2: b.x, y2: b.y,
-          thickness: wallThickness(w.thickness) * (isRailing(w) ? RAILING_WEIGHT : 1)
-        };
-      });
+      const mappedOwnWalls = ownWalls.map(mapWall);
       const ownOpenings = active.openings;
       const mappedOwnOpenings = ownOpenings.map((o) => {
         const p = map(o.x, o.y);
@@ -1851,14 +1848,7 @@ export class FloorplanCard extends LitElement {
       }
 
     } else {
-      const walls = standingWalls.map((w) => {
-        const a = map(w.x1, w.y1);
-        const b = map(w.x2, w.y2);
-        return {
-          id: w.id, kind: w.kind, height: w.height, x1: a.x, y1: a.y, x2: b.x, y2: b.y,
-          thickness: wallThickness(w.thickness) * (isRailing(w) ? RAILING_WEIGHT : 1)
-        };
-      });
+      const walls = standingWalls.map(mapWall);
       const openings = effectiveOpenings.map((o) => {
         const p = map(o.x, o.y);
         return { x: p.x, y: p.y, length: o.length, angle: o.angle + rot, type: o.type, sill: o.sill };
@@ -1985,7 +1975,7 @@ export class FloorplanCard extends LitElement {
         hasHold: hasAction(this._openingPress(o, "hold")?.config),
         hasDoubleClick: hasAction(this._openingPress(o, "double_tap")?.config),
       })}>${drawing}</g>`;
-    });
+    }, this._wallMaskId);
   }
 
   private _renderShutterMark(
@@ -3546,13 +3536,16 @@ export class FloorplanCard extends LitElement {
               : nothing}
             ${renderWallMask(effectiveOpenings, c.width, c.height, this._wallMaskId)}
             ${(standing ? flatWallSegments : roomWallSegments).map(
-                (w) => svg`
+                (w, i) => {
+                  const paint = lineArt ? undefined : planFinish(w, `${this._wallMaskId}-finish-${i}`);
+                  return svg`${paint?.defs}
                 <g class="fp-wall-neon"><line x1=${w.x1} y1=${w.y1} x2=${w.x2} y2=${w.y2}
                       class="wall fp-wall ${isRailing(w) ? "railing" : ""}"
                       data-id=${cssIdent(w.id) ?? nothing}
                       mask=${`url(#${this._wallMaskId})`}
-                      style=${w.divider ? dividerStrokeStyle() : wallStrokeStyle(w.thickness, w.kind)}
-                      stroke-linecap="round" /></g>`
+                      style=${w.divider ? dividerStrokeStyle() : wallStrokeStyle(w.thickness, w.kind) + (paint?.style ?? "")}
+                      stroke-linecap="round" /></g>`;
+                }
               )}
             <!-- Room outlines, above the walls they trace. An area polygon runs
                  down the centerline of the room's walls, so an outline drawn

@@ -220,6 +220,28 @@ slider in the editor. It defaults to `8` and is capped at `10`: a doorway is cut
 the wall layer with a mask sized off the shared default, not per wall, so a wall drawn
 wider than the cap would not be fully cleared by its own door or window.
 
+**Wall finishes** in the wall editor lets you style each side independently. Look from
+the start point towards the end point. For a wall drawn from left to right, the left
+side faces the top of the plan. The editor labels each side with its current direction.
+
+```yaml
+walls:
+  - id: exterior
+    x1: 40
+    y1: 100
+    x2: 480
+    y2: 100
+    leftTexture: brick
+    leftColor: "#ab5944"
+    rightColor: "#f6f2e9"
+```
+
+Both sides accept a color and an optional texture (`brick`, `wood`, `concrete`, or
+`tile`). Plain removes the pattern. Clearing a color restores the texture's default
+tone or the current skin for plain walls. The editor and 2D plan show two color
+bands. The isometric view adds the pattern to the visible side, including the wall
+below a window. Line art, dividers and railings retain their usual appearance.
+
 **`height`** is the standing wall height in canvas units (`0..400`) in 3D isometric view
 (`view: 3d` / `projection: iso`). When unset, the wall defaults to the card's overall
 `wallHeight` setting (default `60`). Openings (doors, windows, passages) placed along the
