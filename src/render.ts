@@ -222,6 +222,8 @@ export function collectWatchedEntities(c: FloorplanCardConfig): Set<string> {
       // or swung, so only this one moves between the two.
       if (o.tiltEntity) ids.add(o.tiltEntity);
     }
+    // Screens (Floor.screens): the picture changes with the entity.
+    for (const sc of f.screens ?? []) if (sc?.entity) ids.add(sc.entity);
     for (const it of f.items) {
       if (it.entity) ids.add(it.entity);
       // The room a device follows (FloorItem.follow).

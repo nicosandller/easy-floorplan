@@ -196,6 +196,26 @@ distorted anyway.
 - **`overlays`** — cut-outs of things that come and go (a car on the driveway, a door
   drawn open), shown while an entity is in a given state and lit by their own light
   layers. See [Things that come and go](lighting.md#things-that-come-and-go-overlays).
+- **`screens`** — a media player's picture shown on a TV in the plan: `{ entity, corners:
+  { tl, tr, bl }, states?, opacity? }`. The picture (`entity_picture`, e.g. the screen
+  capture of an Android TV / Fire TV media player, or album art) is stretched onto the
+  parallelogram given by the screen's top-left, top-right and bottom-left corners on the
+  canvas, and follows the entity as the picture changes. It shows in any state but `off`,
+  `standby`, `unavailable` and `unknown`, or only in the listed `states`. A capture that is entirely
+  black (a streaming app that blocks screen capture) is not drawn unless `showBlank: true`,
+  so a TV light layer (`flicker: true`) can stand in for it. During [History Replay](#history-replay)
+  no picture is drawn: the player's picture is not part of its history, so live content would
+  pass as the past. On a plan rendered with an
+  orthographic camera every flat rectangle is a parallelogram on the canvas, so three
+  corners place it exactly.
+
+  ```yaml
+  screens:
+    - entity: media_player.living_room_tv
+      corners: { tl: { x: 675, 'y': 88 }, tr: { x: 703, 'y': 144 }, bl: { x: 675, 'y': 112 } }
+  ```
+
+  ![A TV in a rendered demo apartment showing the player's picture, changing with it, and an all-black capture skipped](img/screens.gif)
 
 ### Background images on older WebViews
 

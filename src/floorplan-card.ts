@@ -1,6 +1,7 @@
 import { windowPanes, paneOpening } from "./window-panes";
 import { gainMatrix, lightLayerPaints, overlayPaints } from "./light-layers";
 import { followPositions } from "./follow-room";
+import { screenPaints } from "./screens";
 import { FurnitureModelCache } from "./furniture-model-cache";
 import { furnitureModelBounds, normalizeElevationFrom } from "./symbol-model";
 import { LitElement, html, css, svg, nothing, type TemplateResult, type PropertyValues } from "lit";
@@ -372,6 +373,51 @@ export class FloorplanCard extends LitElement {
     h: number;
     view?: AreaZoomTransform;
   };
+  /** Screen pictures measured for blankness (Floor.screens): true = all black, false = has content. */
+  private _screenBlank = new Map<string, boolean>();
+  private _screenPending = new Set<string>();
+
+  /**
+   * Whether a screen picture is entirely black, or undefined while it is being
+   * measured: drawn small on a canvas, black if no pixel is brighter than a
+   * few levels. A picture that cannot be read (cross-origin) counts as having
+   * content, so it is drawn as before.
+   */
+  private _screenIsBlank(href: string): boolean | undefined {
+    if (this._screenBlank.has(href)) return this._screenBlank.get(href);
+    if (this._screenPending.has(href) || typeof Image === "undefined") return undefined;
+    this._screenPending.add(href);
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    const done = (blank: boolean) => {
+      this._screenPending.delete(href);
+      // Keep the 32 most recent results: drop the oldest, not the lot, so
+      // other screens' unchanged pictures are not measured again.
+      this._screenBlank.delete(href);
+      if (this._screenBlank.size >= 32) this._screenBlank.delete(this._screenBlank.keys().next().value as string);
+      this._screenBlank.set(href, blank);
+      this.requestUpdate();
+    };
+    img.onload = () => {
+      try {
+        const cv = document.createElement("canvas");
+        cv.width = 48; cv.height = 27;
+        const cx = cv.getContext("2d");
+        if (!cx) return done(false);
+        cx.drawImage(img, 0, 0, 48, 27);
+        const d = cx.getImageData(0, 0, 48, 27).data;
+        let max = 0;
+        for (let i = 0; i < d.length; i += 4) max = Math.max(max, d[i], d[i + 1], d[i + 2]);
+        done(max <= 6);
+      } catch {
+        done(false);
+      }
+    };
+    img.onerror = () => done(false);
+    img.src = href;
+    return undefined;
+  }
+
   /** Set as a drag ends, so the click the browser sends after it reaches nothing underneath. */
   private _swallowClick = false;
   private _wheelView?: AreaZoomTransform;
@@ -3359,7 +3405,7 @@ export class FloorplanCard extends LitElement {
                 ${paints.map((p, i) => {
                   const fid = `${this._wallMaskId}-ll-${i}`;
                   return svg`<filter id=${fid} color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=${gainMatrix(p.gain)} /></filter>
-                    <image class="fp-light-layer" href=${p.href} x="0" y="0" width=${c.width} height=${c.height}
+                    <image class="fp-light-layer ${p.flicker ? "fp-flicker" : ""}" href=${p.href} x="0" y="0" width=${c.width} height=${c.height}
                       preserveAspectRatio=${imageFitRatio(active.imageFit)}
                       filter=${`url(#${fid})`} style="mix-blend-mode: plus-lighter" />`;
                 })}
@@ -3399,12 +3445,28 @@ export class FloorplanCard extends LitElement {
                       ${(PLUS_LIGHTER ? o.paints : []).map((p, i) => {
                         const fid = `${mid}-ll-${i}`;
                         return svg`<filter id=${fid} color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=${gainMatrix(p.gain)} /></filter>
-                          <image href=${p.href} x="0" y="0" width=${c.width} height=${c.height} preserveAspectRatio=${fit}
+                          <image class=${p.flicker ? "fp-flicker" : ""} href=${p.href} x="0" y="0" width=${c.width} height=${c.height} preserveAspectRatio=${fit}
                             filter=${`url(#${fid})`} style="mix-blend-mode: plus-lighter" />`;
                       })}
                     </g>`;
                 })}
               </g>`;
+            })()}
+            ${(() => {
+              // Screens (Floor.screens): a media player's picture on a TV,
+              // mapped onto its parallelogram — see screens.ts.
+              // A capture that is entirely black (a streaming app blocks it)
+              // is skipped, so a TV light layer can stand in for it. Each
+              // picture is measured once, off-screen; until it is, it waits.
+              // The player's state comes from renderHass, so History Replay
+              // decides it; screens.ts hides the picture during replay.
+              const scr = screenPaints(active, renderHass, {
+                hassUrl: this.hass?.hassUrl ? (path: string) => this.hass!.hassUrl!(path) : undefined,
+                replay: replayState.enabled,
+              }).filter((p) => p.showBlank || this._screenIsBlank(p.href) === false);
+              if (!scr.length) return nothing;
+              return svg`<g class="fp-screens">${scr.map((p) => svg`<image class="fp-screen" href=${p.href} x="0" y="0" width="1" height="1"
+                  preserveAspectRatio="none" transform=${p.matrix} opacity=${p.opacity} />`)}</g>`;
             })()}
             ${active.areas?.map((a, areaIndex) => {
                 // Rooms answer gestures now (issue #181). The hit target is
@@ -4125,6 +4187,14 @@ export class FloorplanCard extends LitElement {
         transition: none;
       }
     }
+    /* A light layer that pulses (FloorLightLayer.flicker), like a TV changing scenes. */
+    .fp-flicker { animation: fp-flicker 7s infinite; }
+    @keyframes fp-flicker {
+      0% { opacity: 1; } 9% { opacity: 0.72; } 14% { opacity: 0.95; } 31% { opacity: 0.8; }
+      38% { opacity: 1; } 52% { opacity: 0.66; } 57% { opacity: 0.9; } 74% { opacity: 0.78; }
+      83% { opacity: 1; } 91% { opacity: 0.85; } 100% { opacity: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) { .fp-flicker { animation: none; } }
     /* Overlays (Floor.overlays) fade in and out rather than snapping. */
     .fp-overlay { opacity: 0; transition: opacity 0.6s ease; }
     .fp-overlay.shown { opacity: 1; }
