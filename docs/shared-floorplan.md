@@ -121,17 +121,22 @@ floor(s) remain visible.
 
 Filtering happens before rendering and collecting device entities, for both 2D and
 3D. Walls are clipped to the room polygon, including concave shapes. Openings,
-text and panels use their anchor; trackers use their centre. Devices are included
-when their anchor lies inside or on the boundary. Furniture uses its rotated
-rectangular footprint, so intersecting furniture is included even when its centre
-is outside. Retained objects keep their complete symbols. Whole-floor backgrounds,
-rendered light layers, overlays, roofs and summaries are omitted for a room view.
-Selecting the whole floor keeps its light layers and overlays.
+text and panels use their anchor. Trackers use their centre. Devices are included
+when their anchor lies inside or on the boundary.
 
-Optional **Device distance tolerance** and **Furniture distance tolerance** include
-objects near the room. They default to zero and use plan units (normally cm), not
-pixels. Furniture distance is measured from the footprint. Tolerance does not
-include neighbouring walls.
+Furniture is included when its rotated rectangular footprint overlaps the room,
+even if its centre lies outside. At the default tolerance of zero, touching the
+boundary at an edge or corner is insufficient. For example, a cabinet flush
+against a shared wall appears only in its own room. A cabinet extending across
+the boundary appears in both rooms. In either case the full symbol is drawn.
+
+**Device distance tolerance** and **Furniture distance tolerance** default to zero
+and use plan units (normally cm). A positive furniture tolerance also includes
+furniture touching the boundary or within the specified distance, measured from
+the nearest point on its footprint. Neither setting includes neighbouring walls.
+
+Room views omit whole-floor backgrounds, rendered light layers, overlays, roofs
+and summaries. Selecting the whole floor keeps its light layers and overlays.
 
 The room is moved to its own canvas before projection. Bounds include retained
 furniture, badge anchors and the larger configured tolerance. Rendered badges and

@@ -16,6 +16,20 @@ export function furnitureFootprint(f: Pick<Furniture, "x" | "y" | "w" | "h" | "a
     .map(([x, y]) => ({ x: f.x + x * c - y * s, y: f.y + x * s + y * c }));
 }
 export function overlapsRoom(shape: AreaPoint[], room: AreaPoint[], tolerance = 0): boolean {
+  // Test just inside the rectangular footprint at zero tolerance. A flush
+  // edge belongs to the furnishing's own room, even after a 90° rotation.
+  // Leave the actual drawing and positive distance tolerances untouched.
+  if (tolerance === 0 && shape.length === 4) {
+    const inset = (a: AreaPoint, b: AreaPoint) => {
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const scale = Math.min(0.25, 1e-6 / (Math.hypot(dx, dy) || 1));
+      return { x: dx * scale, y: dy * scale };
+    };
+    shape = shape.map((p, i) => {
+      const u = inset(p, shape[(i + 1) % 4]), v = inset(p, shape[(i + 3) % 4]);
+      return { x: p.x + u.x + v.x, y: p.y + u.y + v.y };
+    });
+  }
   if (shape.some(p => nearRoom(p, room, tolerance)) || room.some(p => nearRoom(p, shape, tolerance))) return true;
   // Edge crossings matter even if neither polygon has a vertex inside the other.
   const cross = (a: AreaPoint, b: AreaPoint, p: AreaPoint) => (b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);

@@ -19,3 +19,17 @@ it("respects concave gaps and Euclidean corner distances", () => {
  expect(nearRoom({x:103,y:104},room,5)).toBe(true);
  expect(nearRoom({x:103,y:104},room,4)).toBe(false);
 });
+
+it("distinguishes touching a shared wall from crossing it", () => {
+  const cabinet = (x: number) => furnitureFootprint({ x, y: 50, w: 60, h: 48, angle: 270 });
+  expect(overlapsRoom(cabinet(124), room)).toBe(false);
+  expect(overlapsRoom(cabinet(124), room, 1)).toBe(true);
+  expect(overlapsRoom(cabinet(123.9), room)).toBe(true);
+  expect(overlapsRoom(cabinet(76), room)).toBe(true);
+});
+
+it("excludes corner-only contact unless a positive tolerance is set", () => {
+  const corner = furnitureFootprint({ x: 110, y: 110, w: 20, h: 20 });
+  expect(overlapsRoom(corner, room)).toBe(false);
+  expect(overlapsRoom(corner, room, 1)).toBe(true);
+});
