@@ -242,6 +242,12 @@ tone or the current skin for plain walls. The editor and 2D plan show two color
 bands. The isometric view adds the pattern to the visible side, including the wall
 below a window. Line art, dividers and railings retain their usual appearance.
 
+[Wall finishes in the editor](img/wall-finish-editor.png) · [2D color bands](img/wall-finish-2d.png)
+
+| Isometric view | Same walls rotated 180° |
+| --- | --- |
+| ![Brick finish around the window and tile around the door](img/wall-finish-3d.png) | ![Reverse view showing wood and plain wall faces](img/wall-finish-reverse.png) |
+
 **`height`** is the standing wall height in canvas units (`0..400`) in 3D isometric view
 (`view: 3d` / `projection: iso`). When unset, the wall defaults to the card's overall
 `wallHeight` setting (default `60`). Openings (doors, windows, passages) placed along the
