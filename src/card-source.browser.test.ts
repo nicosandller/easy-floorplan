@@ -133,7 +133,7 @@ it("reloads the default dashboard only for default-dashboard saves", async () =>
 });
 
 
-it("offers dashboard, view, card and floor dropdowns and saves local devices", async () => {
+it("offers dashboard, view, card, floor and room dropdowns and saves local devices", async () => {
  const area=customElements.get("easy-floorplan-area-card") as typeof import("./area-card").AreaFloorplanCard;
  const editor=await area.getConfigElement() as import("./area-editor").AreaFloorplanCardEditor;
  const callWS=vi.fn(async (request: {type:string;url_path?:string}) => request.type === "lovelace/dashboards/list"
@@ -142,11 +142,11 @@ it("offers dashboard, view, card and floor dropdowns and saves local devices", a
  editor.hass={callWS,states:{},entities:{}} as unknown as HomeAssistant;
  editor.setConfig({type:"custom:easy-floorplan-area-card",source:{dashboard:"home",view:"0",card_index:1}});
  document.body.append(editor);
- await vi.waitFor(()=>expect(editor.shadowRoot?.querySelectorAll("select")).toHaveLength(4));
+ await vi.waitFor(()=>expect(editor.shadowRoot?.querySelectorAll("select")).toHaveLength(5));
  await vi.waitFor(()=>expect(editor.shadowRoot?.textContent).toContain("Annex"));
  await vi.waitFor(()=>expect((editor as any)._view).toBeDefined());
  const selects=editor.shadowRoot!.querySelectorAll("select");
- expect([...selects].map(s=>s.value)).toEqual(["home","0","1",""]);
+ expect([...selects].map(s=>s.value)).toEqual(["home","0","1","",""]);
  const child=(editor as any)._editor;
  await child.updateComplete;
  expect(child.shadowRoot.querySelectorAll(".tool-rail button")).toHaveLength(1);

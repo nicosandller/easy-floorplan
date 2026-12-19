@@ -41,10 +41,10 @@ describe('shared whole floorplans', () => {
   await loadFloorplanSource(hass,{...local,source:{view:'house'}});
   expect(callWS).toHaveBeenLastCalledWith({type:'lovelace/config',url_path:null});
  });
- it('reports unsupported room filters and source read errors', async () => {
+ it('reports unsupported source keys and source read errors', async () => {
   const callWS=vi.fn().mockRejectedValue(new Error('Not authorized'));
   const hass={callWS} as unknown as HomeAssistant;
-  await expect(loadFloorplanSource(hass,{...local,source:{...local.source,area_id:'room'} as any})).rejects.toThrow('whole plan');
+  await expect(loadFloorplanSource(hass,{...local,source:{...local.source,unsupported_key:'room'} as any})).rejects.toThrow('not supported');
   expect(callWS).not.toHaveBeenCalled();
   await expect(loadFloorplanSource(hass,local)).rejects.toThrow('Not authorized');
  });
