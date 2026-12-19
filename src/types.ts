@@ -740,6 +740,16 @@ export interface ItemReading {
  */
 export type LabelPosition = "below" | "left" | "right" | "above" | "auto";
 
+/** See {@link FloorItem.follow}. */
+export interface FollowRoom {
+  /** Entity whose state is the room's name (or a key of `at`). */
+  entity: string;
+  /** Explicit position per state, checked before the room names. */
+  at?: Record<string, { x: number; y: number }>;
+  /** Gap between devices sharing a room, canvas units. Default 44. */
+  spacing?: number;
+}
+
 /** An entity icon placed on the plan. */
 export interface FloorItem {
   id: string;
@@ -871,6 +881,17 @@ export interface FloorItem {
    * by every other badge content.
    */
   picture?: string;
+  /**
+   * Move this device to whichever room an entity names: a room-presence
+   * sensor (Bermuda, ESPresense, a robot vacuum's "current room") whose state
+   * is a room's name. The device sits at that room's label point, or at the
+   * position `at` gives for that state, and glides there when the state
+   * changes. A state that names no room (away, unknown) hides it. Several
+   * devices in the same room line up side by side, `spacing` apart.
+   * Combine with `badgeContent: "picture"` on a person for a photo that
+   * floats in the room they are in.
+   */
+  follow?: FollowRoom;
   /**
    * Which of this device's own entities the badge reads while
    * `badgeContent: "value"` (issue #136) — the main `entity`, or one of its
@@ -1308,6 +1329,7 @@ export type FurnitureType =
   | "sectional"
   | "fishTank"
   | "piano"
+  | "grandPiano"
   | "hotTub"
   | "quarterTub"
   | "cornerShowerCurved"
@@ -2017,6 +2039,78 @@ export const FURNITURE_COLOR = "var(--fp-skin-furniture, #9e9e9e)";
  * A single floor/level. Each floor owns its own set of elements. The canvas
  * size, grid and background are shared across floors (config-level).
  */
+/**
+ * One rendered light picture over a floor image (see {@link Floor.lightLayers}).
+ *
+ * The picture holds only light — black where this light does not reach — and
+ * is **added** to what is below it (`mix-blend-mode: plus-lighter`), so any
+ * number of lights stack the way real light does.
+ *
+ * - With `entity`: shown while the entity is on, at its brightness, tinted to
+ *   its colour (a light's `rgb_color`; plain white for a switch or a light
+ *   that reports none). Render the light white and let the card colour it.
+ * - With `sun` as a bearing (0 = north, 90 = east): one of several pictures of
+ *   the sun from different directions. The card blends the two nearest the
+ *   real sun's bearing and fades them with its height and the clouds, the way
+ *   the plan's own sunlight does.
+ * - With `sun: "sky"`: diffuse daylight through the windows; follows the
+ *   sun's height only.
+ */
+export interface FloorLightLayer {
+  /** URL of the light picture, same size and framing as the floor image. */
+  image: string;
+  /** Entity whose state, brightness and colour drive this layer. */
+  entity?: string;
+  /**
+   * Show the layer while `entity` is in this state (or any of a list)
+   * instead of `on`, at its intensity — e.g. moonlight with
+   * `entity: sun.sun, state: below_horizon`.
+   */
+  state?: string | string[];
+  /**
+   * With a numeric `entity` (e.g. a room's lux sensor): no light at or below
+   * `range[0]`, full at `range[1]`, linear between — for lamps that are not
+   * smart themselves but whose light a sensor sees.
+   */
+  range?: [number, number];
+  /**
+   * Sun direction this picture was rendered for, `"sky"` for daylight, or
+   * `"moon"` for moonlight: scaled by the moon's real height, phase, the dark
+   * and the clouds, from the instance's location (as `moonlight` does).
+   */
+  sun?: number | "sky" | "moon";
+  /**
+   * Strength multiplier, default 1. Above 1 brightens a faint render. A layer
+   * with neither `entity` nor `sun` is always on at this strength (a faint
+   * fill for a windowless room).
+   */
+  intensity?: number;
+  /** Colour the light from the entity (`rgb_color`). Default true. */
+  tint?: boolean;
+}
+
+/**
+ * A picture of something that comes and goes over a rendered floor image
+ * (see {@link Floor.overlays}): a car on the driveway, a door drawn open.
+ *
+ * `image` is a cut-out (PNG with transparency) taken from the same render as
+ * the floor image, so it lands exactly where the object stands. It shows
+ * while `entity` is in `state` (default `on`; a list means any of them) and
+ * always when no entity is given. Its own `lightLayers` (renders of the same
+ * lights with the object in place) light it, clipped to the cut-out, so the
+ * object is lit by the sun and lamps the way the scene around it is.
+ */
+export interface FloorOverlay {
+  /** Cut-out picture (with alpha), same size and framing as the floor image. */
+  image: string;
+  /** Entity that shows or hides the overlay. */
+  entity?: string;
+  /** State(s) in which it shows. Default `on`. */
+  state?: string | string[];
+  /** The light that falls on the object, as for the floor. */
+  lightLayers?: FloorLightLayer[];
+}
+
 export interface Floor {
   id: string;
   name: string;
@@ -2094,6 +2188,21 @@ export interface Floor {
    * back round, so coloured marks keep roughly their colour.
    */
   imageInvertDark?: boolean;
+  /**
+   * Rendered light over the floor image: extra pictures, each holding only the
+   * light of one lamp or of the sun from one direction, added on top of
+   * `image` while that light is on. Made for photo-like plans rendered from a
+   * 3D model (one render pass per light): the light already knows the walls,
+   * so it falls through doorways and windows and stops where a wall stands.
+   * See {@link FloorLightLayer} and docs/lighting.md.
+   */
+  lightLayers?: FloorLightLayer[];
+  /**
+   * Pictures of things that come and go (a car, an open door), drawn over
+   * the light layers while their entity is in the given state.
+   * See {@link FloorOverlay} and docs/lighting.md.
+   */
+  overlays?: FloorOverlay[];
   walls: Wall[];
   openings: Opening[];
   items: FloorItem[];
@@ -3076,6 +3185,15 @@ export function getFloors(c: FloorplanCardConfig): Floor[] {
 }
 
 /**
+ * A sensor-outage state (`unavailable` or `unknown`): we have no reliable
+ * reading, so callers must fail **closed** and, crucially, never let `invert`
+ * flip an outage into "open" (matches {@link trackerPresenceDetected}).
+ */
+export function isSensorOutage(state: unknown): boolean {
+  return state === "unavailable" || state === "unknown";
+}
+
+/**
  * Resolve a tracker presence gate into a tri-state:
  * - `null` — no presence gate configured for this sensor (caller treats as
  *   "not gated", i.e. always allow the marker).
@@ -3093,7 +3211,7 @@ export function trackerPresenceDetected(
 ): boolean | null {
   if (!presence) return null;
   const raw = states?.[presence.entity]?.state;
-  if (raw == null || raw === "unavailable" || raw === "unknown") return false;
+  if (raw == null || isSensorOutage(raw)) return false;
   // Common "detected" states across binary_sensor device classes
   // (occupancy/motion/presence/etc.) plus input_boolean's plain on.
   const detected =

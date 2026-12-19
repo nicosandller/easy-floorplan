@@ -1,5 +1,5 @@
 import type { AreaFloorplanCardConfig } from "./area-types";
-import type { FloorplanCardConfig } from "./types";
+import { getFloors, type FloorplanCardConfig } from "./types";
 import { describe, it, expect, vi } from "vitest";
 import { clipRoomWall, composeFloorplanSource, findSourceCard, loadFloorplanSource } from "./floorplan-source";
 import { collectWatchedEntities } from "./render";
@@ -33,6 +33,24 @@ describe("shared floorplan", () => {
     expect(collectWatchedEntities(resolved)).toContain("sensor.local");
     expect(original).toEqual(snapshot);
   });
+  it("omits whole-floor light layers and overlays only in room views", () => {
+    const original = base();
+    const [floor] = getFloors(original);
+    floor.lightLayers = [{ image: "/driveway.png", entity: "light.driveway" }];
+    floor.overlays = [{ image: "/car.png", entity: "person.driver", state: "home" }];
+    original.floors = [floor];
+
+    const roomView = composeFloorplanSource(original, local());
+    expect(roomView.floors![0].lightLayers).toBeUndefined();
+    expect(roomView.floors![0].overlays).toBeUndefined();
+    expect(collectWatchedEntities(roomView)).not.toContain("light.driveway");
+    expect(collectWatchedEntities(roomView)).not.toContain("person.driver");
+
+    const full = composeFloorplanSource(original, { ...local(), source: { view: "house" } });
+    expect(full.floors![0].lightLayers).toEqual([{ image: "/driveway.png", entity: "light.driveway" }]);
+    expect(full.floors![0].overlays).toEqual([{ image: "/car.png", entity: "person.driver", state: "home" }]);
+  });
+
   it("retains all source floors unless selected and rejects ambiguous local additions", () => {
     const b = base();
     b.floors = [{ id: "a", name: "A" }, { id: "b", name: "B" }] as never;

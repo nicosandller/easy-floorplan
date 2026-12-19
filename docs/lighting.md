@@ -292,6 +292,96 @@ strength, spread, tint and blur as implementation defaults rather than exposing 
 calibration knobs. See [Diffuse ambient daylight](ambient-daylight.md) for the geometry and
 renderer contract.
 
+## Rendered light layers
+
+The sunlight, glows and spots above are drawn by the card: they suit a plan drawn as walls
+and openings. A background **rendered from a 3D model** (Blender, SketchUp, an architect's
+visualisation) already has walls, furniture and shadows in the picture, and painted glows
+on top of it look stuck on. For that kind of plan, render the light itself as separate
+pictures and let the card mix them live.
+
+```yaml
+floors:
+  - id: ground
+    image: /local/plan/base.jpg          # the house with every light off
+    lightLayers:
+      - { image: /local/plan/sky.jpg, sun: sky }
+      - { image: /local/plan/sun_120.jpg, sun: 120 }
+      - { image: /local/plan/sun_180.jpg, sun: 180 }
+      - { image: /local/plan/sun_240.jpg, sun: 240 }
+      - { image: /local/plan/kitchen.jpg, entity: light.kitchen_strip }
+      - { image: /local/plan/garage.jpg, entity: light.garage, intensity: 1.3 }
+```
+
+| All lights off | A dimmed red lamp, the ceiling light and the pendants |
+| --- | --- |
+| ![The base render: the plan with every light off, at night.](img/light-layers-1-base.jpg) | ![Lamp layers added: a red floor lamp at half brightness, the ceiling light and kitchen pendants, each lighting only its own corner.](img/light-layers-2-lamps.jpg) |
+
+| Afternoon sun | An overlay shown (the car is home) |
+| --- | --- |
+| ![Sun layers: the afternoon sun falling through the windows onto the floor.](img/light-layers-3-sun.jpg) | ![The same afternoon with the car overlay shown in the carport.](img/light-layers-4-overlay.jpg) |
+
+Each layer holds **only light** — black wherever that light does not reach — and is the
+same size and camera as `image`. The card adds it on top (`plus-lighter`), so the
+renderer's shadows, bounce light and the way light stops at a wall all stay exactly right.
+
+| Field | Meaning |
+| --- | --- |
+| `image` | URL of the light-only picture. |
+| `entity` | The layer shows while this entity is `on`, scaled by its `brightness` and tinted by its `rgb_color` (normalised, so a dimmed red bulb is red and dim). Works for switches too (full strength). |
+| `state` | With `entity`: show while the entity is in this state (or any of a list) instead of `on`, at `intensity`, e.g. moonlight with `entity: sun.sun`, `state: below_horizon`. |
+| `range` | With a numeric `entity`: `[min, max]` — no light at or below `min`, full at `max`, linear between. For lamps that are not smart themselves but whose light a sensor sees, e.g. a room's lux sensor (feed it a template that reads 0 in daylight, since daylight is already the sun layers). |
+| `tint` | `false` keeps an entity layer white whatever colour the bulb reports. |
+| `sun` | A compass bearing (0 = north, 90 = east): a picture of the sun shining from there. The two pictures either side of the real sun share the weight, so the light slides from the morning picture to the afternoon one. `"sky"` is the diffuse daylight through the windows. |
+| `sun: moon` | Moonlight: the picture of a full moon high up, scaled by the moon's real height, its phase (new moon: nothing), how dark it is (none until the sun is down) and the clouds, worked out from your instance's location exactly as [moonlight](#moonlight) does. |
+| `intensity` | Multiplier, default 1. Above 1 brightens. |
+
+- A layer with **neither `entity` nor `sun`** is always on at its `intensity` — e.g. the
+  garage light's picture at `intensity: 0.08` as a faint fill, so a windowless room is
+  never pure black.
+- Sun layers follow `sun.sun` (or a pinned `sunBearing`), fade with the sun's height like
+  [sunlight](#sunlight) and thin with [clouds](#clouds). The sky layer fades with height
+  only. Past the last picture (night side) the nearest one takes all the weight; the
+  height has faded it out by then anyway.
+- A layer weaker than 0.4% is not drawn at all.
+- A layer gives either `entity` or `sun`: with both, the entity drives it and `sun` is
+  ignored.
+- The layers need `mix-blend-mode: plus-lighter`. In a browser without it (some older
+  WebViews) they are skipped, so the plan shows its base `image` unlit rather than covered
+  by black pictures; overlays still show, without their light.
+- **Rendering them:** in Blender (Cycles), give each light its own *light group*, enable the
+  light-group passes and write each `Combined_<group>` pass to its own file (denoise each
+  one). Lights and sun lamps that are not in a group go to a `base` group: that render is
+  your `image`. Store them as JPEG; light-only pictures are mostly black and compress to
+  50–150 kB at 2000 px.
+
+### Things that come and go: overlays
+
+A car on the driveway, the garage door standing open: `overlays` draws a **cut-out** of
+the object over the plan while an entity says it is there.
+
+```yaml
+    overlays:
+      - image: /local/plan/car_explorer.png     # PNG with alpha, same framing as the floor image
+        entity: person.ford_explorer
+        state: home                             # default "on"; a list means any of them
+        lightLayers:                            # the same lights, rendered with the car in place
+          - { image: /local/plan/cars_sun_180.jpg, sun: 180 }
+          - { image: /local/plan/cars_sky.jpg, sun: sky }
+          - { image: /local/plan/cars_porch.jpg, entity: light.front_door }
+```
+
+The cut-out is the object as the *base* render shows it; its own light layers are the same
+lights rendered with the object in place, added on top and clipped to the cut-out's
+alpha. So a car is lit by the morning sun and the porch lamp exactly like the driveway
+around it, and when it leaves the plan shows the empty driveway from the floor's own
+layers. Overlays draw over the floor's light layers, in the order given, and need no
+entity (always shown) when you only want a fixed foreground piece. They **fade** in and out over 0.6 s (off with reduced motion; fading in needs a browser with `@starting-style`), and one that has just gone keeps its light until it has faded. An overlay that is not shown is not in the page at all, so its pictures are only downloaded once it first shows.
+
+In Blender, render the light groups a second time with the objects in place (a render
+border around them keeps it quick) and write an *Object Index* mask per object (ID Mask
+node); multiply the base render by the mask into a PNG's alpha.
+
 ## Clouds
 
 Point **`cloudCoverEntity`** at your weather and the light thins as the sky clouds over:

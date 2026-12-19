@@ -92,6 +92,16 @@ Inherited elements are read-only in the Area inspector: editing fields, Unlock, 
 
 ## Room filtering and automatic framing
 
+![Source room and distance tolerance controls](img/area-room-choices.png)
+
+The demo below shows the same living room in both views. The temperature sensor
+belongs to the Area card. [Select it in the local editor](img/area-room-editor.png)
+to edit its settings without changing the source floorplan.
+
+| 2D | 3D |
+| --- | --- |
+| ![Living room in plan view](img/area-room-2d.png) | ![Living room in isometric view](img/area-room-3d.png) |
+
 Choose **Source room** in the editor or set the floorplan room ID in YAML:
 
 ```yaml
@@ -115,7 +125,8 @@ text and panels use their anchor; trackers use their centre. Devices are include
 when their anchor lies inside or on the boundary. Furniture uses its rotated
 rectangular footprint, so intersecting furniture is included even when its centre
 is outside. Retained objects keep their complete symbols. Whole-floor backgrounds,
-roofs and summaries are omitted for a room view.
+rendered light layers, overlays, roofs and summaries are omitted for a room view.
+Selecting the whole floor keeps its light layers and overlays.
 
 Optional **Device distance tolerance** and **Furniture distance tolerance** include
 objects near the room. They default to zero and use plan units (normally cm), not

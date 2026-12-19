@@ -72,12 +72,12 @@ quotes when saving while retaining the required quotes around `'y'`.
 | `overlayMinWidth` | number | — | Minimum displayed plan width (px) used to size the overlay under `plan`; 0 disables it. See [Minimum overlay size](appearance.md#minimum-overlay-size). |
 | `zoomedOverlayScale` | number \| `auto` | `1` | Overlay size while zoomed in to a room, as a multiple of its size at full plan. `auto` grows badges with the room instead — bigger by exactly the room's own zoom factor, so a focused room reads larger while its devices crowd each other no worse than at full plan, which no fixed multiplier can express because the fitted zoom differs room by room. `1` — the default — holds badges, labels and text at the size they have unzoomed, which is what zooming has always done. Raise it for a wall tablet read at arm's length, lower it to get a dense room's badges out of the way. Applies to the whole overlay so a badge and its label scale as one thing, and does nothing at full plan. |
 | `roomFocus`  | boolean \| object | — | Walk the zoom from room to room. `true` adds previous/next controls and lets the arrow keys move between rooms — the only way to zoom a room without a pointer, since a room that merely zooms is not a tab stop. As an object: `controls` (default `true`), `interval` seconds to dwell on each room before moving on (2–600, omitted means it only moves when asked), and `rooms` naming the visiting order. Any tap or key press restarts the dwell. See [Moving between rooms](appearance.md#moving-between-rooms). |
-| `zoomControls` | boolean | `false` | Adds +/− buttons that zoom in steps of 1.5× about the middle of the view (up to 10×) and hold that level, lets the zoomed plan be dragged around with a mouse or one finger, and makes Ctrl+wheel (or a trackpad pinch) zoom about the cursor. Starts from a zoomed room when there is one. Escape and the zoom-out button return to the whole plan. See [Zoom buttons and dragging](appearance.md#zoom-buttons-and-dragging). |
+| `zoomControls` | boolean | `false` | Adds +/− buttons that zoom in steps of 1.5× about the middle of the view (up to 10×) and hold that level, lets the zoomed plan be dragged around with a mouse or one finger, makes Ctrl+wheel (or a trackpad pinch) zoom about the cursor, and lets two fingers pinch-zoom and pan on a touch screen. Starts from a zoomed room when there is one. Escape and the zoom-out button return to the whole plan. See [Zoom buttons and dragging](appearance.md#zoom-buttons-and-dragging). |
 | `background` | string   | skin / card bg     | Canvas background color (CSS / hex). Overrides the skin's paper. |
 | `palette`    | Palette[]| —                  | Named colours for this plan, referenced from any colour field as `var(--fp-color-<name>)`. See [Named colors](appearance.md#named-colors). |
 | `roomTints`  | string   | `off`              | `auto` gives every room without its own `color` a soft tint, different from the rooms it shares a wall with and stable across reloads. See [Room tints](appearance.md#room-tints). |
 | `floors`     | Floor[]  | —                  | Per-floor element groups (see [Floor](#floor)).   |
-| `defaultFloor`| string  | first floor        | Id of the floor shown first.                 |
+| `defaultFloor`| string  | first floor        | Id of the floor shown first, unless the URL names one (see [Floor](#floor)). |
 | `floorSwitcher` | object | classic, automatic layout, top-right corner | Optional `style: default` or `buttons` (larger dashboard buttons); `layout: auto`, `horizontal` or `vertical`. Optional `x` and `y` place the centre in canvas units and follow `rotation`. Style and layout work without coordinates. See [Floor button appearance](appearance.md#floor-button-appearance) and [position](appearance.md#where-the-floor-switcher-sits). |
 | `walls`      | Wall[]   | `[]`               | Wall segments (single-floor / floor 1).      |
 | `openings`   | Opening[]| `[]`               | Doors, windows, skylights and passages.      |
@@ -162,11 +162,13 @@ the editor's **floor** controls; the card shows a switcher when there is more th
 
 - **`short`** — abbreviation for the card's switcher button (`GF`, `1st`…), full name as
   its tooltip. **`color`** accents that button while its floor is active. The top-level
-  **`defaultFloor`** picks which floor the card opens on.
+  **`defaultFloor`** picks which floor the card opens on. `?floor=` in the URL opens another
+  one by id or `haFloor`, for example `/dashboard-home/0?floor=basement`. A card without that
+  floor ignores it.
 - **`panels`** — floating callout HUD panels and telemetry cards anchored to rooms, furniture,
   roofs, or fixed coordinates. See [Callout info-panels](callout-panels.md).
 - **`haFloor`** — id of a linked Home Assistant floor, set from the floor gear popover.
-  Today it auto-names the floor.
+  It auto-names the floor and lets a `?floor=` link name it.
 - **`sectionFacing`** — makes the floor a **vertical section** (issue #414): a cut through
   the building with the sky at the top and the ground at the bottom, storeys stacked one
   above the other. The value is the compass bearing you face when looking at the drawing
@@ -187,6 +189,13 @@ the editor's **floor** controls; the card shows a switcher when there is more th
 walls. Note the card is still stretched into whatever box the dashboard gives it, so keep
 `width` / `height` close to the shape it occupies on screen or a `contain` image looks
 distorted anyway.
+
+- **`lightLayers`** — pictures of light added on top of `image`, for a background rendered
+  from a 3D model: one per lamp (`entity`), a few for the sun (`sun: <bearing>`) and one for
+  the sky (`sun: "sky"`). See [Rendered light layers](lighting.md#rendered-light-layers).
+- **`overlays`** — cut-outs of things that come and go (a car on the driveway, a door
+  drawn open), shown while an entity is in a given state and lit by their own light
+  layers. See [Things that come and go](lighting.md#things-that-come-and-go-overlays).
 
 ### Background images on older WebViews
 
@@ -357,6 +366,44 @@ matching the label (`128` becomes `50%`). An explicitly selected brightness
 reading falls back to the icon when absent or null. Automatic selection may
 choose another numeric reading. A `brightness` attribute from another entity
 domain stays raw.
+
+### Follow a room
+
+`follow` moves a device to whichever room an entity names: a room-presence sensor
+(Bermuda, ESPresense, a vacuum's "current room") whose state is a room's name. With a
+person and `badgeContent: picture`, their photo floats in the room they are in and glides
+to the next one as they move.
+
+```yaml
+items:
+  - id: florian
+    entity: person.florian
+    badgeContent: picture
+    follow:
+      entity: sensor.bermuda_florian_phone_area   # state: "Kitchen", "Guest Room", …
+      at:                                          # optional: exact spot for a state
+        Garage: { x: 210, 'y': 160 }
+      spacing: 44                                  # gap when several share a room
+    visibility:
+      - { condition: state, entity: person.florian, state: home }
+```
+
+![Two people's photos following their room sensors: one moves from the living room to the kitchen and back, the other from the kitchen to the bedroom; two in the same room line up side by side.](img/follow-room.gif)
+
+- The device sits at the label point of the [area](#area) whose `name` (or `id`) matches the
+  state, ignoring case, or at the `at` position given for that state. `x` / `y` are not used
+  while it follows.
+- A state that names no room (`unknown`, `not_home`, a room this plan doesn't have) hides
+  the device. Add a `visibility` condition to show it only while the person is home.
+- Devices in the same room line up side by side around its point, in list order.
+- It glides between rooms (1.2 s, off with reduced motion).
+- Only the rooms of the floor on screen are searched: a state naming a room on another
+  floor hides the device here. Add the device to each floor (with that floor's rooms or
+  `at` positions) to show it wherever it is.
+- Devices sharing a room use one gap, the `spacing` of the first of them.
+- What still uses the device's own `x` / `y`: its [cast light](#cast-light) glow, sun
+  dimming around it, and the room check of "only when zoomed". For a person's photo none of
+  these apply; for a lamp that follows a room, keep them in mind.
 
 ### Cast light
 

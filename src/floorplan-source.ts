@@ -105,6 +105,7 @@ export function composeFloorplanSource(base: FloorplanCardConfig, local: AreaFlo
       if (area.points.length < 3) throw new Error("Source room needs a polygon with at least three points");
       const inside = (p: AreaPoint) => inRoom(p, area.points);
       return { ...f, isOutdoor: false, image: undefined, imageDark: undefined,
+        lightLayers: undefined, overlays: undefined,
         walls: f.walls.flatMap(w => clipRoomWall(w, area.points)),
         openings: f.openings.filter(inside),
         items: items.filter(p => nearRoom(p, area.points, areaTolerance(local.areaOffset?.device))),
