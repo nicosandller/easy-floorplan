@@ -411,7 +411,7 @@ Which room a device belongs to is answered from the plan itself: the area polygo
 inside. Nothing to keep in step — move the device or redraw the room and the answer follows.
 
 For a device that belongs to a room without sitting inside it — a doorbell out on the porch, a
-thermostat in the hall — name the room with `area`, by its `id` or its `name`:
+thermostat in the hall — name the room with `plan_area`, by its `id` or its `name`:
 
 ```yaml
   - id: doorbell
@@ -419,19 +419,21 @@ thermostat in the hall — name the room with `area`, by its `id` or its `name`:
     'x': 960
     'y': 560
     showOnlyWhenZoomed: true
-    area: porch
+    plan_area: porch
 ```
 
-`area` wins over where the device is drawn, so it also corrects a device that sits in the wrong
+`plan_area` wins over where the device is drawn, so it also corrects a device that sits in the wrong
 polygon.
 
 Two things worth knowing before you use it:
 
-- A device with the flag and **no room to be in** — no `area`, and inside no polygon — never
+- A device with the flag and **no room to be in** — no `plan_area`, and inside no polygon — never
   appears on the card. The editor still draws it, so it stays selectable and fixable; the card
   is simply doing what it was asked.
 - The way in is the room tap, so a room whose `tap_action` [replaces the zoom](#actions-on-rooms)
   has no way to reveal its devices. Put that action on `hold_action` instead.
+
+The editor migrates legacy device `area` values to `plan_area` on save. If both keys exist, `plan_area` takes precedence. Home Assistant area targets in actions and visibility conditions stay unchanged.
 
 ### Visibility conditions
 

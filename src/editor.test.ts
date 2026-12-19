@@ -96,3 +96,35 @@ describe("editor side-wall toggles", () => {
     document.body.innerHTML = "";
   });
 });
+
+ describe("legacy plan room migration (issue #486)", () => {
+   it.each([false,true])("saves plan_area for legacy and multi-floor config (floors=%s)", multi => {
+     const input=config();
+     const items=[{id:"old",kind:"light",entity:"light.test",x:20,y:20,area:"Room",tap_action:{action:"perform-action",target:{area_id:"real_ha_area"}}},
+       {id:"both",kind:"light",entity:"light.test",x:30,y:20,area:"Old",plan_area:"New"},
+       {id:"plain",kind:"light",entity:"light.test",x:40,y:20}];
+     if(multi) {
+       input.floors![0].items=items as any;
+       input.floors!.push({...input.floors![0],id:"f2",name:"Floor 2",items:[{...items[0],id:"up",area:"Upstairs"}] as any});
+     }
+     else {delete input.floors;input.items=items as any;}
+     const before=structuredClone(input);
+     const ed=document.createElement("easy-floorplan-card-editor") as FloorplanCardEditor;
+     ed.setConfig(input);
+     let saved:any;
+     ed.addEventListener("config-changed",e=>saved=(e as CustomEvent).detail.config);
+     (ed as any)._emit((ed as any)._config);
+     if (multi) {
+       expect(saved.floors[1].items[0].plan_area).toBe("Upstairs");
+       expect(saved.floors[1].items[0]).not.toHaveProperty("area");
+     }
+     const output=saved.floors[0].items;
+     expect(output.map((i:any)=>i.plan_area)).toEqual(["Room","New",undefined]);
+     expect(output.every((i:any)=>!("area" in i))).toBe(true);
+     expect(output[0].tap_action.target.area_id).toBe("real_ha_area");
+     expect(input).toEqual(before);
+     ed.setConfig(saved);
+     (ed as any)._emit((ed as any)._config);
+     expect(saved.floors[0].items).toEqual(output);
+   });
+ });
