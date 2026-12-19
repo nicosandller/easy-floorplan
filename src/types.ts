@@ -95,8 +95,15 @@ export interface RenderHass {
   entities?: Record<string, { display_precision?: number } | undefined>;
 }
 
+export type WallTexture = "brick" | "wood" | "concrete" | "tile";
+
 /** A straight wall segment in virtual coordinate space. */
 export interface Wall {
+  /** Viewed along the wall from (x1,y1) towards (x2,y2). */
+  leftColor?: string;
+  rightColor?: string;
+  leftTexture?: WallTexture;
+  rightTexture?: WallTexture;
   id: string;
   x1: number;
   y1: number;

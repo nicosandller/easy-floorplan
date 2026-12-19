@@ -1,3 +1,4 @@
+import { visibleFinish, finishPattern, type FaceFinish } from "./wall-finish";
 import { furnitureModelBounds } from "./symbol-model";
 /**
  * The isometric view (issue #261).
@@ -267,6 +268,7 @@ export interface IsoSolid {
   glass?: boolean;
   /** Adjacent wall chunks share these faces; drawing them shows ribs through transparency. */
   hiddenEdges?: number[];
+  wallFace?: { edge: number; finish: FaceFinish };
   sortDepth?: number;
 }
 
@@ -281,7 +283,7 @@ export function shiftIsoSolidZ(solid: IsoSolid, zOffset: number): IsoSolid {
   };
 }
 
-export interface IsoWallInput {
+export interface IsoWallInput extends Pick<Wall, "leftColor" | "rightColor" | "leftTexture" | "rightTexture"> {
   id: string;
   kind?: WallKind;
   height?: number;
@@ -457,6 +459,7 @@ export function wallSolids(
     const n = { x: -d.y, y: d.x };
     const half = w.thickness / 2;
     const at = (s: number): Pt => ({ x: w.x1 + d.x * s, y: w.y1 + d.y * s });
+    const paint = kind === "wall" ? visibleFinish(w, d.x, d.y, half) : undefined;
     const box = (s0: number, s1: number) => {
       const a = at(s0);
       const b = at(s1);
@@ -477,6 +480,7 @@ export function wallSolids(
         const shape = box(s0 + step * i, s0 + step * (i + 1));
         out.push({
           kind, id: w.id, base: shape.base, z0, z1,
+          ...(paint ? { wallFace: { edge: paint.right ? 0 : shape.endEdges.length + 1, finish: paint } } : {}),
           hiddenEdges: [...(i < count - 1 || (s1 >= len && w.end) ? shape.endEdges : []),
           ...(i > 0 || (s0 <= 0 && w.start) ? shape.startEdges : [])]
         });
@@ -1129,9 +1133,21 @@ const points = (ps: readonly Pt[]) => ps.map((p) => `${fmt(p.x)},${fmt(p.y)}`).j
  */
 export function renderIsoSolids(
   solids: readonly IsoSolid[],
-  decorate: (solid: IsoSolid, drawing: SVGTemplateResult) => SVGTemplateResult = (_s, drawing) => drawing
+  decorate: (solid: IsoSolid, drawing: SVGTemplateResult) => SVGTemplateResult = (_s, drawing) => drawing,
+  scope = "fp-iso"
 ): SVGTemplateResult {
-  return svg`<g class="fp-iso">${sortIsoSolids(solids).map(s => decorate(s, renderIsoSolid(s)))}</g>`;
+  const patterns = new Map<FaceFinish, string>();
+  const drawings = sortIsoSolids(solids).map(s => {
+    const face = s.wallFace?.finish;
+    let paint = face?.color;
+    if (face?.texture) {
+      if (!patterns.has(face)) patterns.set(face, `${scope}-finish-${patterns.size}`);
+      paint = `url(#${patterns.get(face)})`;
+    }
+    return decorate(s, renderIsoSolid(s, paint));
+  });
+  return svg`<g class="fp-iso">${patterns.size ? svg`<defs>${Array.from(patterns,
+    ([face, id]) => finishPattern(id, face))}</defs>` : nothing}${drawings}</g>`;
 }
 
 /**
@@ -1140,7 +1156,7 @@ export function renderIsoSolids(
  * the top. Faces that look away are not drawn at all, and the visible faces
  * of one box never overlap each other, so a box needs no sorting of its own.
  */
-export function renderIsoSolid(s: IsoSolid): SVGTemplateResult {
+export function renderIsoSolid(s: IsoSolid, paint = s.wallFace?.finish.color): SVGTemplateResult {
   const id = cssIdent(s.id) ?? nothing;
   if (s.kind === "glass" || s.kind === "panel" || s.kind === "opening-hit") {
     const [a, b] = s.base;
@@ -1201,7 +1217,7 @@ export function renderIsoSolid(s: IsoSolid): SVGTemplateResult {
     cx += p.x / n;
     cy += p.y / n;
   }
-  const faces: Array<{ pts: string; shade: number }> = [];
+  const faces: Array<{ pts: string; shade: number; paint?: string }> = [];
   for (let i = 0; i < n; i++) {
     if (s.hiddenEdges?.includes(i)) continue;
     const a = s.base[i];
@@ -1216,6 +1232,7 @@ export function renderIsoSolid(s: IsoSolid): SVGTemplateResult {
     // Looking away from the viewer: hidden behind the box itself.
     if (mx + my <= 0) continue;
     faces.push({
+      paint: s.wallFace?.edge === i ? paint : undefined,
       pts: points([elevate(a, s.z0), elevate(b, s.z0), elevate(b, s.z1), elevate(a, s.z1)]),
       shade: Math.abs(mx) >= Math.abs(my) ? SHADE_RIGHT : SHADE_FRONT,
     });
@@ -1229,7 +1246,7 @@ export function renderIsoSolid(s: IsoSolid): SVGTemplateResult {
   return svg`<g class=${`fp-iso-solid fp-iso-${s.kind}${s.isSlab ? " fp-iso-slab" : ""}`} data-id=${id}
                 style=${style}>
     ${faces.map(
-    (f) => svg`<polygon class="fp-iso-face" points=${f.pts} /><polygon class="fp-iso-shade" points=${f.pts} opacity=${f.shade} />`
+    (f) => svg`<polygon class="fp-iso-face" style=${f.paint ? `fill:${f.paint}` : nothing} points=${f.pts} /><polygon class="fp-iso-shade" points=${f.pts} opacity=${f.shade} />`
   )}
     <polygon class="fp-iso-face fp-iso-top" points=${top} />
     ${s.top ?? nothing}
