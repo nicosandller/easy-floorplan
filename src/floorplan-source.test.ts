@@ -24,14 +24,14 @@ describe('shared whole floorplans', () => {
  it('inherits all floors and overrides false values without mutating either input', () => {
   const result=composeFloorplanSource(base,local);
   expect(result).toMatchObject({type:base.type,width:1000,height:600,view:'3d',showViewControls:false});
-  expect(result.floors).toEqual(base.floors);
+  expect(result.floors?.map(f => f.id)).toEqual(["ground", "up"]);
   expect(result.source).toBeUndefined();
   result.floors![0].name='Changed';
   expect(base.floors![0].name).toBe('Ground');
   expect(local.source.view).toBe('house');
  });
  it('rejects local geometry instead of silently replacing the shared drawing', () => {
-  expect(()=>composeFloorplanSource(base,{...local,items:[]})).toThrow('Local items');
+  expect(()=>composeFloorplanSource(base,{...local,walls:[]})).toThrow('Local walls');
  });
  it('reads the selected dashboard and supports the default dashboard', async () => {
   const callWS=vi.fn().mockResolvedValue({views:[{path:'house',cards:[base]}]});

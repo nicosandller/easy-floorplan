@@ -1,4 +1,5 @@
 import type { HistoryEventInput } from "./history-service";
+import { isSensorOutage } from "../types";
 
 /**
  * Thin a history window down to what a replay can actually draw.
@@ -38,17 +39,6 @@ export interface DownsampleOptions {
 
 const DEFAULT_MAX_GAP_MS = 60_000;
 
-/**
- * States that mean "the sensor did not answer" rather than a value. They are
- * kept whatever the resolution: an outage is a discrete thing that happened,
- * and on a flaky sensor it is usually the most interesting thing on the lane.
- */
-const OUTAGE_STATES = new Set(["unavailable", "unknown"]);
-
-function isOutage(value: string): boolean {
-  return OUTAGE_STATES.has(value);
-}
-
 function numeric(value: string): number | undefined {
   if (value === "") return undefined;
   const n = Number(value);
@@ -73,7 +63,7 @@ function numeric(value: string): number | undefined {
 function isNumericSeries(events: HistoryEventInput[]): boolean {
   let numericSeen = 0;
   for (const e of events) {
-    if (isOutage(e.newState)) continue;
+    if (isSensorOutage(e.newState)) continue;
     if (numeric(e.newState) === undefined) return false;
     numericSeen++;
   }
@@ -92,7 +82,7 @@ function thinNumeric(
   // A series that never moves has no shape to preserve: first and last is all
   // the information there is — but only if nothing ever went wrong in between,
   // because an outage is not a value it failed to move away from.
-  if (!(deadband > 0) && !events.some((e) => isOutage(e.newState))) {
+  if (!(deadband > 0) && !events.some((e) => isSensorOutage(e.newState))) {
     return events.length ? [events[0], events[events.length - 1]] : [];
   }
 

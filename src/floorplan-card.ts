@@ -1,4 +1,6 @@
 import { windowPanes, paneOpening } from "./window-panes";
+import { gainMatrix, lightLayerPaints, overlayPaints } from "./light-layers";
+import { followPositions } from "./follow-room";
 import { FurnitureModelCache } from "./furniture-model-cache";
 import { furnitureModelBounds, normalizeElevationFrom } from "./symbol-model";
 import { LitElement, html, css, svg, nothing, type TemplateResult, type PropertyValues } from "lit";
@@ -107,6 +109,7 @@ import {
   furnitureColor,
   furnitureAccessibleName,
   furnitureActionForGesture,
+  floorFromUrl,
   furnitureFloorTarget,
   renderTracker,
   renderArea,
@@ -230,7 +233,7 @@ import { renderViewControls, viewControlStyles } from "./view-controls";
 import { AmountTween, OPENING_TWEEN_MS, rafTweenFrames } from "./opening-tween";
 import { RotationTween } from "./rotation";
 import { focusOrder, normalizeRoomFocus, stepFocus } from "./room-focus";
-import { isWholePlan, MAX_PLAN_ZOOM, panBy, pastPanThreshold, stepZoom, wheelZoomFactor, zoomAt } from "./plan-zoom";
+import { isWholePlan, MAX_PLAN_ZOOM, panBy, pastPanThreshold, pinchView, stepZoom, wheelZoomFactor, zoomAt } from "./plan-zoom";
 import type { SVGTemplateResult } from "lit";
 import { findSymbol, symbolCatalog } from "./symbols";
 import { deadSpacesCached } from "./dead-space";
@@ -296,6 +299,16 @@ function floorMemoryKey(floors: readonly Floor[]): string {
   return floors.map((f) => f.id).join("|");
 }
 
+/** How long an overlay (Floor.overlays) takes to fade in or out. */
+const OVERLAY_FADE_MS = 600;
+/**
+ * Light layers add with `mix-blend-mode: plus-lighter`. A browser without it
+ * would draw the mostly-black pictures over the plan, so they are skipped.
+ */
+const PLUS_LIGHTER = typeof CSS === "undefined" || typeof CSS.supports !== "function"
+  ? true
+  : CSS.supports("mix-blend-mode", "plus-lighter");
+
 @customElement("easy-floorplan-card")
 export class FloorplanCard extends LitElement {
   private readonly _furnitureModelCache = new FurnitureModelCache();
@@ -308,6 +321,11 @@ export class FloorplanCard extends LitElement {
   @state() private _activeFloorId?: string;
   /** View-state: which area (if any) the plan is zoomed in to. Never persisted. */
   @state() private _zoomedAreaId?: string;
+  /**
+   * Last `?floor=` value followed. It survives a reconnect, so neither a stale URL
+   * nor a re-layout undoes a floor picked from the switcher.
+   */
+  private _urlFloor?: string | null;
   /**
    * View-state: a free zoom and pan (issue #446, `zoomControls`), overriding
    * the room framing while set. Started from whatever is on screen — the whole
@@ -332,6 +350,28 @@ export class FloorplanCard extends LitElement {
     view?: AreaZoomTransform;
   };
   private _panFrame?: number;
+  /** Overlays shown on the last render, and when the others were hidden (for the fade). */
+  private _overlayShown = new Set<string>();
+  private _overlayHiddenAt = new Map<string, number>();
+  /** What the last render drew, handed from render() to updated(). */
+  private _overlayFrame: { key: string; shown: boolean }[] = [];
+  private _overlayFadeTimer?: ReturnType<typeof setTimeout>;
+  /** Fingers down on the plan (touch only), for the two-finger pinch. */
+  private _touches = new Map<number, { x: number; y: number }>();
+  /** A two-finger pinch in progress: where it started and the view it started from. */
+  private _pinch?: {
+    a: number;
+    b: number;
+    d0: number;
+    m0: { fx: number; fy: number };
+    from: AreaZoomTransform;
+    plan: HTMLElement;
+    left: number;
+    top: number;
+    w: number;
+    h: number;
+    view?: AreaZoomTransform;
+  };
   /** Set as a drag ends, so the click the browser sends after it reaches nothing underneath. */
   private _swallowClick = false;
   private _wheelView?: AreaZoomTransform;
@@ -461,6 +501,9 @@ export class FloorplanCard extends LitElement {
     }
     this._syncMoonClock();
     this._syncTimeClock();
+    window.addEventListener("location-changed", this._followUrlFloor);
+    window.addEventListener("popstate", this._followUrlFloor);
+    this._followUrlFloor();
     // Subscribed unconditionally rather than only when an override is set:
     // the config can change under a live card, and a query that is listened
     // to but never read costs nothing.
@@ -558,6 +601,7 @@ export class FloorplanCard extends LitElement {
         this._activeFloorId = remembered;
       }
     }
+    if (this.isConnected) this._followUrlFloor();
     this._syncScreenMediaSubscriptions();
   }
 
@@ -685,6 +729,7 @@ export class FloorplanCard extends LitElement {
 
   protected updated(changed: PropertyValues): void {
     super.updated(changed);
+    this._trackOverlayFades();
     this._watchPlanFit();
     this._syncAutoLabels();
     if (changed.has("hass") || changed.has("_activeFloorId")) {
@@ -1070,6 +1115,14 @@ export class FloorplanCard extends LitElement {
    */
   private readonly _onPanDown = (ev: PointerEvent): void => {
     this._swallowClick = false;
+    if (this._config?.zoomControls && ev.pointerType === "touch") {
+      this._touches.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (this._touches.size === 2 && !this._pinch) {
+        this._startPinch(ev.currentTarget as HTMLElement);
+        return;
+      }
+    }
+    if (this._pinch) return;
     if (!this._config?.zoomControls || isWholePlan(this._shownZoom)) return;
     if (!ev.isPrimary || (ev.pointerType === "mouse" && ev.button !== 0)) return;
     // A press whose release landed outside the plan (on a corner button, past
@@ -1084,6 +1137,11 @@ export class FloorplanCard extends LitElement {
   };
 
   private readonly _onPanMove = (ev: PointerEvent): void => {
+    if (this._touches.has(ev.pointerId)) this._touches.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (this._pinch) {
+      this._movePinch();
+      return;
+    }
     const p = this._pan;
     if (!p || ev.pointerId !== p.id) return;
     // A mouse with no button down has already been released somewhere this
@@ -1119,6 +1177,12 @@ export class FloorplanCard extends LitElement {
   };
 
   private readonly _onPanEnd = (ev: PointerEvent): void => {
+    this._touches.delete(ev.pointerId);
+    const pinch = this._pinch;
+    if (pinch && (ev.pointerId === pinch.a || ev.pointerId === pinch.b)) {
+      this._endPinch(ev.type === "pointerup");
+      return;
+    }
     const p = this._pan;
     if (!p || ev.pointerId !== p.id) return;
     this._endPan();
@@ -1137,6 +1201,78 @@ export class FloorplanCard extends LitElement {
       setTimeout(() => (this._swallowClick = false), 0);
     }
   };
+
+  /**
+   * Two fingers are down: a pinch (zoom about the fingers, pan with them).
+   * Works from the whole plan too — the plan carries `touch-action: pan-x
+   * pan-y` while zoomControls is on, so one finger still scrolls the page but
+   * the browser leaves two-finger zoom to the card instead of zooming the page.
+   */
+  private _startPinch(plan: HTMLElement): void {
+    // A one-finger drag may already have moved the plan: the wrapper shows its
+    // view, but nothing is committed until the finger lifts. Commit it and
+    // start the pinch from there, or the first pinch move would jump back by
+    // the whole drag (and a pinch that never moves would leave the card's
+    // state behind what is on screen).
+    const dragged = this._pan?.dragging ? this._pan.view : undefined;
+    if (this._pan) this._endPan();
+    if (dragged) this._setViewZoom(dragged);
+    const [[a, pa], [b, pb]] = [...this._touches.entries()];
+    const r = plan.getBoundingClientRect();
+    const d0 = Math.hypot(pb.x - pa.x, pb.y - pa.y);
+    if (!(r.width > 0 && r.height > 0) || !(d0 > 0)) return;
+    this._pinch = {
+      a, b, d0, from: dragged ?? this._shownZoom, plan, left: r.left, top: r.top, w: r.width, h: r.height,
+      m0: { fx: ((pa.x + pb.x) / 2 - r.left) / r.width, fy: ((pa.y + pb.y) / 2 - r.top) / r.height },
+    };
+    this._panning = true;
+    for (const id of [a, b]) {
+      try {
+        plan.setPointerCapture(id);
+      } catch {
+        // Already released: the pinch ends on its pointerup anyway.
+      }
+    }
+  }
+
+  private _movePinch(): void {
+    const k = this._pinch;
+    const pa = k && this._touches.get(k.a);
+    const pb = k && this._touches.get(k.b);
+    if (!k || !pa || !pb) return;
+    k.view = pinchView(
+      k.from,
+      k.d0,
+      Math.hypot(pb.x - pa.x, pb.y - pa.y),
+      k.m0,
+      { fx: ((pa.x + pb.x) / 2 - k.left) / k.w, fy: ((pa.y + pb.y) / 2 - k.top) / k.h }
+    );
+    // Same once-a-frame write as a drag; committed when a finger lifts.
+    this._panFrame ??= requestAnimationFrame(() => {
+      this._panFrame = undefined;
+      const v = this._pinch?.view;
+      const wrap = this._pinch?.plan.querySelector<HTMLElement>(":scope > .plan-zoom");
+      if (v && wrap) wrap.style.transform = `translate(${v.txPercent}%, ${v.tyPercent}%) scale(${v.scale})`;
+    });
+  }
+
+  private _endPinch(swallowClick: boolean): void {
+    const k = this._pinch;
+    this._pinch = undefined;
+    if (this._panFrame !== undefined) cancelAnimationFrame(this._panFrame);
+    this._panFrame = undefined;
+    this._panning = false;
+    if (k?.view) {
+      const wrap = k.plan.querySelector<HTMLElement>(":scope > .plan-zoom");
+      const v = k.view;
+      if (wrap) wrap.style.transform = `translate(${v.txPercent}%, ${v.tyPercent}%) scale(${v.scale})`;
+      this._setViewZoom(v);
+    }
+    if (swallowClick) {
+      this._swallowClick = true;
+      setTimeout(() => (this._swallowClick = false), 0);
+    }
+  }
 
   private _endPan(): void {
     if (this._panFrame !== undefined) cancelAnimationFrame(this._panFrame);
@@ -1201,7 +1337,38 @@ export class FloorplanCard extends LitElement {
     return item.name ?? entityNameText(renderHass, item.entity) ?? item.entity ?? "";
   }
 
+  /**
+   * The overlay fade's bookkeeping (Floor.overlays), after each render: an
+   * overlay that just went gets the time it went, and one render once its fade
+   * is over drops it from the page.
+   */
+  private _trackOverlayFades(): void {
+    const now = Date.now();
+    let went = false;
+    // Each frame is read once: a render that draws no overlays (another
+    // floor, no image) leaves it empty instead of replaying the last one.
+    const frame = this._overlayFrame;
+    this._overlayFrame = [];
+    for (const { key, shown } of frame) {
+      if (shown) {
+        this._overlayShown.add(key);
+        this._overlayHiddenAt.delete(key);
+      } else if (this._overlayShown.delete(key)) {
+        this._overlayHiddenAt.set(key, now);
+        went = true;
+      }
+    }
+    if (!went) return;
+    if (this._overlayFadeTimer) clearTimeout(this._overlayFadeTimer);
+    this._overlayFadeTimer = setTimeout(() => {
+      this._overlayFadeTimer = undefined;
+      this.requestUpdate();
+    }, OVERLAY_FADE_MS + 50);
+  }
+
   public disconnectedCallback(): void {
+    if (this._overlayFadeTimer) clearTimeout(this._overlayFadeTimer);
+    this._overlayFadeTimer = undefined;
     this._replayController.stopReplayLoop();
     this._openingTween.stop();
     this._rotation.finish();
@@ -1209,6 +1376,8 @@ export class FloorplanCard extends LitElement {
     this._unsubscribeMotion = undefined;
     this._stopFocusTimer();
     this._endPan();
+    this._pinch = undefined;
+    this._touches.clear();
     if (this._wheelFrame !== undefined) cancelAnimationFrame(this._wheelFrame);
     this._wheelFrame = undefined;
     this._wheelView = undefined;
@@ -1228,6 +1397,8 @@ export class FloorplanCard extends LitElement {
     this._resetPlanFit();
     this._fitResize?.disconnect();
     this._fitResize = undefined;
+    window.removeEventListener("location-changed", this._followUrlFloor);
+    window.removeEventListener("popstate", this._followUrlFloor);
     // Not connected any more, so this stops it.
     this._syncMoonClock();
     this._syncTimeClock();
@@ -1937,6 +2108,17 @@ export class FloorplanCard extends LitElement {
     this._replayController.resetForFloorChange();
   }
 
+  /** Home Assistant navigates without a reload, hence `location-changed`. */
+  private _followUrlFloor = (): void => {
+    if (!this._config) return;
+    const value = new URLSearchParams(window.location.search).get("floor");
+    if (value === this._urlFloor) return;
+    this._urlFloor = value;
+    const floors = getFloors(this._config);
+    const id = floorFromUrl(floors, value);
+    if (id && id !== this._activeFloorId) this._goToFloor(floors, id);
+  };
+
   /** Tapping a room zooms the plan in to it; tapping the same room again zooms back out. */
   private _onAreaClick(a: Area): void {
     this._zoomedAreaId = this._zoomedAreaId === a.id ? undefined : a.id;
@@ -2223,7 +2405,9 @@ export class FloorplanCard extends LitElement {
     c: FloorplanCardConfig,
     rot: number,
     scale: OverlayScale,
-    renderHass: RenderHass | undefined
+    renderHass: RenderHass | undefined,
+    /** Where a following device's room is (FloorItem.follow), overriding x/y. */
+    followAt?: { x: number; y: number }
   ): TemplateResult {
     const on = this._isOn(item, renderHass);
     // Name/state composition lives in itemBadgeLabel, including #39's
@@ -2365,7 +2549,7 @@ export class FloorplanCard extends LitElement {
     // Keep ceiling-mounted badges visible at the wall cut, while preserving
     // their physical height in the configuration. Furniture may use a taller cut.
     const badgeHeight = Math.min(normalizeElevationFrom(item.elevation?.from) ?? 0, normalizeWallHeight(c.wallHeight));
-    const { p, d } = this._display(item.x, item.y, c, rot, badgeHeight);
+    const { p, d } = this._display(followAt?.x ?? item.x, followAt?.y ?? item.y, c, rot, badgeHeight);
     // Only a device that answers is a button (issue #134) — the press effect,
     // the pointer cursor, the `button` role, the tab stop and the gesture
     // listeners all hang off this one fact.
@@ -2379,7 +2563,7 @@ export class FloorplanCard extends LitElement {
     const interactive = itemIsInteractive(item);
     return html`
       <div
-        class="item fp-item ${on ? "on" : "off"} ${offline ? "offline" : ""} ${stateColor
+        class="item fp-item ${followAt ? "following" : ""} ${on ? "on" : "off"} ${offline ? "offline" : ""} ${stateColor
         ? "state-colored"
         : ""} ${inactiveColor ? "inactive-colored" : ""} ${interactive ? "interactive" : ""}"
         data-id=${cssIdent(item.id) ?? nothing}
@@ -3034,6 +3218,8 @@ export class FloorplanCard extends LitElement {
     // everything below — the wrapper, the overlay's counter-scale, the
     // zoom-out button — reads this one value either way.
     const zoomControls = c.zoomControls === true;
+    // Devices that follow a room (FloorItem.follow): where each one is now.
+    const follow = followPositions(active.items, active.areas, renderHass);
     const zoom = zoomControls && this._viewZoom ? this._viewZoom : roomZoom;
     this._shownZoom = zoom;
     const pannable = zoomControls && !isWholePlan(zoom);
@@ -3088,7 +3274,7 @@ export class FloorplanCard extends LitElement {
                size containment leaves 100cqh with nothing to resolve against
                and the plan collapses to nothing. -->
           <div
-            class="plan ${scale === "plan" ? "scale-plan" : ""} ${lineArt ? "line-art" : ""} ${this._rotation.running ? "rotating" : ""} ${pannable ? "pannable" : ""} ${this._panning ? "panning" : ""}"
+            class="plan ${scale === "plan" ? "scale-plan" : ""} ${lineArt ? "line-art" : ""} ${this._rotation.running ? "rotating" : ""} ${pannable ? "pannable" : ""} ${zoomControls ? "pinchable" : ""} ${this._panning ? "panning" : ""}"
             tabindex=${focusRooms.length > 1 || zoomControls ? "0" : nothing}
             role=${focusRooms.length > 1 || zoomControls ? "group" : nothing}
             aria-label=${focusRooms.length > 1
@@ -3159,6 +3345,67 @@ export class FloorplanCard extends LitElement {
                           opacity=${active.imageOpacity ?? 1}
                           style=${bgImage.filter ? `filter: ${bgImage.filter}` : nothing} />`
               : nothing}
+            ${(() => {
+              // Rendered light over the floor image (Floor.lightLayers): each
+              // picture is added (plus-lighter) at its lamp's brightness and
+              // colour, or the sun's — see light-layers.ts.
+              const skyNow = { time: replayState.enabled ? replayState.currentTime * 1000 : Date.now(), location: this.hass?.config };
+              // Without plus-lighter (older WebViews) a mostly-black layer
+              // would cover the plan: skip the layers rather than fail dark.
+              if (!PLUS_LIGHTER) return nothing;
+              const paints = lightLayerPaints(active, c, renderHass, skyNow);
+              if (!paints.length) return nothing;
+              return svg`<g class="fp-light-layers">
+                ${paints.map((p, i) => {
+                  const fid = `${this._wallMaskId}-ll-${i}`;
+                  return svg`<filter id=${fid} color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=${gainMatrix(p.gain)} /></filter>
+                    <image class="fp-light-layer" href=${p.href} x="0" y="0" width=${c.width} height=${c.height}
+                      preserveAspectRatio=${imageFitRatio(active.imageFit)}
+                      filter=${`url(#${fid})`} style="mix-blend-mode: plus-lighter" />`;
+                })}
+              </g>`;
+            })()}
+            ${(() => {
+              // Things that come and go (Floor.overlays): the cut-out with its
+              // own light added on top, clipped to the cut-out's alpha, so a
+              // car is lit like the driveway around it — see light-layers.ts.
+              const ovs = overlayPaints(active, c, renderHass, { time: replayState.enabled ? replayState.currentTime * 1000 : Date.now(), location: this.hass?.config });
+              if (!ovs.length) return nothing;
+              // Fade (OVERLAY_FADE_MS): an overlay is drawn while shown, and
+              // for the fade after it goes (with its light, so it fades out
+              // lit). One that never showed is not in the page at all, so it
+              // is not downloaded; it fades in through @starting-style. This
+              // only reads the bookkeeping; updated() keeps it.
+              const now = Date.now();
+              const keys = ovs.map((o, k) => `${active.id}|${k}|${o.href}`);
+              this._overlayFrame = ovs.map((o, k) => ({ key: keys[k], shown: o.shown }));
+              const fading = ovs.map((o, k) => {
+                if (o.shown) return false;
+                if (this._overlayShown.has(keys[k])) return true; // just went: updated() starts its clock
+                const at = this._overlayHiddenAt.get(keys[k]);
+                return at !== undefined && now - at < OVERLAY_FADE_MS;
+              });
+              if (!ovs.some((o, k) => o.shown || fading[k])) return nothing;
+              const fit = imageFitRatio(active.imageFit);
+              return svg`<g class="fp-overlays">
+                ${ovs.map((o, k) => {
+                  if (!o.shown && !fading[k]) return nothing;
+                  const mid = `${this._wallMaskId}-ov-${k}`;
+                  return svg`<mask id=${mid} maskUnits="userSpaceOnUse" x="0" y="0" width=${c.width} height=${c.height} style="mask-type: alpha">
+                      <image href=${o.href} x="0" y="0" width=${c.width} height=${c.height} preserveAspectRatio=${fit} />
+                    </mask>
+                    <g class="fp-overlay ${o.shown ? "shown" : ""}" mask=${`url(#${mid})`} style="isolation: isolate">
+                      <image href=${o.href} x="0" y="0" width=${c.width} height=${c.height} preserveAspectRatio=${fit} />
+                      ${(PLUS_LIGHTER ? o.paints : []).map((p, i) => {
+                        const fid = `${mid}-ll-${i}`;
+                        return svg`<filter id=${fid} color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=${gainMatrix(p.gain)} /></filter>
+                          <image href=${p.href} x="0" y="0" width=${c.width} height=${c.height} preserveAspectRatio=${fit}
+                            filter=${`url(#${fid})`} style="mix-blend-mode: plus-lighter" />`;
+                      })}
+                    </g>`;
+                })}
+              </g>`;
+            })()}
             ${active.areas?.map((a, areaIndex) => {
                 // Rooms answer gestures now (issue #181). The hit target is
                 // unconditional, as it always was — every room zooms — so only
@@ -3448,6 +3695,7 @@ export class FloorplanCard extends LitElement {
           // editor still draws them, dimmed, so they stay editable.
           active.items.filter(
             (it) =>
+              (!it.follow || !!follow.get(it)) &&
               !itemHiddenWhenInactive(
                 it,
                 it.entity ? renderHass?.states[it.entity]?.state : undefined,
@@ -3456,7 +3704,7 @@ export class FloorplanCard extends LitElement {
               && isItemVisible(it, effHass)
           ),
           (it, i) => it.id || i,
-          (it) => this._renderItem(it, c, rot, scale, renderHass)
+          (it) => this._renderItem(it, c, rot, scale, renderHass, follow.get(it) ?? undefined)
         )}
             ${repeat(
           visiblePanels,
@@ -3877,8 +4125,23 @@ export class FloorplanCard extends LitElement {
         transition: none;
       }
     }
+    /* Overlays (Floor.overlays) fade in and out rather than snapping. */
+    .fp-overlay { opacity: 0; transition: opacity 0.6s ease; }
+    .fp-overlay.shown { opacity: 1; }
+    /* A newly drawn overlay fades in from 0 (where @starting-style is supported). */
+    @starting-style {
+      .fp-overlay.shown { opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .fp-overlay { transition: none; }
+    }
     /* Free zoom (issue #446). The gesture is claimed only while there is
        something to pan: an unzoomed plan keeps the page's own touch scrolling. */
+    /* Two-finger pinch: one finger still scrolls the page, but the browser
+       leaves pinch-zoom to the card rather than zooming the whole dashboard. */
+    .plan.pinchable {
+      touch-action: pan-x pan-y;
+    }
     .plan.pannable {
       touch-action: none;
       user-select: none;
@@ -4334,6 +4597,13 @@ export class FloorplanCard extends LitElement {
       display: flex;
       flex-direction: column;
       align-items: center;
+    }
+    /* A device following a room (FloorItem.follow) glides to the new room. */
+    .item.following {
+      transition: transform 0.4s ease, left 1.2s ease-in-out, top 1.2s ease-in-out;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .item.following { transition: transform 0.4s ease; }
     }
     .item .badge,
     .item .label {

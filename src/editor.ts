@@ -581,6 +581,8 @@ export class FloorplanCardEditor extends LitElement {
   /** Unique mask id so multiple editor instances don't collide. */
   private readonly _wallMaskId = `fp-edit-wall-mask-${FloorplanCardEditor._nextWallMaskId++}`;
 
+  @property({ type: Boolean, attribute: false }) public localDevicesOnly = false;
+  @property({ attribute: false }) public inheritedItemIds: ReadonlySet<string> = new Set();
   @property({ attribute: false }) public hass?: HomeAssistant;
   /** Entity ids this plan displays; used to skip irrelevant hass updates. */
   private _watchedEntities: Set<string> = new Set();
@@ -3035,7 +3037,13 @@ export class FloorplanCardEditor extends LitElement {
     this._tool = "select";
   }
 
+  private _hasInheritedSelection(): boolean {
+    return this.localDevicesOnly && (!!this._selectedWallSegment || this._selection.some(
+      sel => sel.kind !== "item" || this.inheritedItemIds.has(sel.id)));
+  }
+
   private _deleteSelected(): void {
+    if (this._hasInheritedSelection()) return;
     const selectedWallSegment = this._selectedWallSegment;
     if (selectedWallSegment) {
       const f = this._floor();
@@ -3081,6 +3089,7 @@ export class FloorplanCardEditor extends LitElement {
   // ---- clipboard (copy / paste / duplicate) ------------------------------
 
   private _copy(): void {
+    if (this._hasInheritedSelection()) { this._clipboard = null; return; }
     if (!this._selection.length) return;
     const f = this._floor();
     const wIds = this._idsOfKind("wall");
@@ -3207,6 +3216,7 @@ export class FloorplanCardEditor extends LitElement {
   }
 
   private _duplicate(): void {
+    if (this._hasInheritedSelection()) return;
     this._copy();
     this._paste();
   }
@@ -3220,6 +3230,7 @@ export class FloorplanCardEditor extends LitElement {
    * leaving `locked: false` behind in the YAML.
    */
   private _setLocked(locked: boolean): void {
+    if (this._hasInheritedSelection()) return;
     if (!this._selection.length) return;
     const f = this._floor();
     // `undefined` rather than `false` when releasing: unlocked is the default,
@@ -3247,6 +3258,7 @@ export class FloorplanCardEditor extends LitElement {
 
   /** Add a floor that reuses the current floor's walls (fresh ids) and nothing else. */
   private _addFloor(): void {
+    if (this.localDevicesOnly) return;
     const walls = this._floor().walls.map((w) => ({ ...w, id: uid("wall") }));
     const n = (this._config.floors?.length ?? 1) + 1;
     const floor = makeFloor(`Floor ${n}`, walls);
@@ -3351,6 +3363,7 @@ export class FloorplanCardEditor extends LitElement {
   }
 
   private _updateItem(id: string, partial: Partial<FloorItem>): void {
+    if (this.localDevicesOnly && this.inheritedItemIds.has(id)) return;
     this._commitFloor({
       items: this._floor().items.map((it) => (it.id === id ? { ...it, ...partial } : it)),
     });
@@ -4301,6 +4314,7 @@ export class FloorplanCardEditor extends LitElement {
   }
 
   private _updateItemLive(id: string, partial: Partial<FloorItem>): void {
+    if (this.localDevicesOnly && this.inheritedItemIds.has(id)) return;
     this._beginLive("item", id, partial);
     this._emitFloor({
       items: this._floor().items.map((it) => (it.id === id ? { ...it, ...partial } : it)),
@@ -5543,7 +5557,7 @@ export class FloorplanCardEditor extends LitElement {
             <ha-icon icon=${TOOL_META[this._tool].icon}></ha-icon>
             <select aria-label="Drawing tool" .value=${this._tool}
               @change=${(event: Event) => this._chooseTool((event.target as HTMLSelectElement).value as Tool)}>
-              ${TOOLS.map((tool) =>
+              ${(this.localDevicesOnly ? ["select"] as const : TOOLS).map((tool) =>
                 html`<option value=${tool}>${TOOL_META[tool].label}</option>`)}
             </select>
           </label>
@@ -5609,7 +5623,7 @@ export class FloorplanCardEditor extends LitElement {
         <div class="workspace">
           <!-- Tools — modes; exactly one is active at a time -->
           <nav class="tool-rail" aria-label="Drawing tools">
-            ${TOOLS.map(
+            ${(this.localDevicesOnly ? ["select"] as const : TOOLS).map(
               (t) => html`
                 <button
                   class=${this._tool === t ? "active" : ""}
@@ -5641,6 +5655,7 @@ export class FloorplanCardEditor extends LitElement {
               )}
             </select>
             <button
+              ?hidden=${this.localDevicesOnly}
               aria-label="Add floor"
               title="Add a floor (copies the current walls)"
               @click=${this._addFloor}
@@ -5648,6 +5663,7 @@ export class FloorplanCardEditor extends LitElement {
               +
             </button>
             <button
+              ?hidden=${this.localDevicesOnly}
               aria-label="Floor settings"
               title="Rename or delete this floor"
               aria-haspopup="true"
@@ -6537,6 +6553,7 @@ export class FloorplanCardEditor extends LitElement {
   }
 
   private _chooseTool(tool: Tool): void {
+    if (this.localDevicesOnly && tool !== "select") return;
     this._endTraceMode();
     this._tool = tool;
     this._mobileInspector = false;
@@ -6635,6 +6652,7 @@ export class FloorplanCardEditor extends LitElement {
    * name, category and the symbol's own keywords — "couch" finds the sofa.
    */
   private _renderAddMenu(): TemplateResult {
+    if (this.localDevicesOnly) return html`<div class="pop left add-pop"><button class="add-entry" @click=${() => { this._addItem("generic"); this._addMenuOpen = false; }}><ha-icon icon="mdi:lightbulb-outline"></ha-icon> Device</button></div>`;
     const close = () => {
       this._addMenuOpen = false;
       this._addQuery = "";
@@ -6760,6 +6778,11 @@ export class FloorplanCardEditor extends LitElement {
     // Header names the selection and carries its actions, so everything about
     // the selected element lives in one place (the context bar stays tool-only).
     const summary = n > 1 ? `${n} elements selected` : this._selectionSummary(sel);
+    if (this._hasInheritedSelection()) return html`
+      <section class="edit-area">
+        <div class="edit-head"><ha-icon icon="mdi:lock" aria-hidden="true"></ha-icon><span class="edit-title">${summary}</span><span class="head-spacer"></span></div>
+        <p class="hint inherited-note">Inherited from the source card. Edit this element in the source card.</p>
+      </section>`;
     const furniture = n === 1 && sel.kind === "furniture" ? this._floor().furniture.find((f) => f.id === sel.id) : undefined;
     const item = n === 1 && sel.kind === "item" ? this._floor().items.find((it) => it.id === sel.id) : undefined;
     const opening = n === 1 && sel.kind === "opening" ? this._floor().openings.find((o) => o.id === sel.id) : undefined;
@@ -9759,6 +9782,7 @@ export class FloorplanCardEditor extends LitElement {
   // and forms stay in the Home Assistant theme, which is what makes the canvas
   // read as the plan rather than as more editor chrome.
   static styles = [
+    css`[hidden] { display: none !important; }`,
     skinTokens,
     css`
     /* generic inline cluster of related controls */

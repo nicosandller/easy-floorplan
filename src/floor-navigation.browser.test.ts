@@ -101,6 +101,39 @@ describe("direct floor navigation on the card", () => {
   });
 });
 
+describe("floor from the page URL", () => {
+  const navigate = (search: string) => {
+    history.replaceState(null, "", `${location.pathname}${search}`);
+    window.dispatchEvent(new Event("location-changed"));
+  };
+  afterEach(() => history.replaceState(null, "", location.pathname));
+
+  it("opens the linked floor and follows only a new value", async () => {
+    const c = config();
+    history.replaceState(null, "", `${location.pathname}?floor=${c.floors![2].id}`);
+    const t = await mount(c);
+    expect(t.floor()).toBe("Loft");
+    await t.switchTo("Cellar");
+    navigate(`?floor=${c.floors![2].id}&other=1`);
+    await t.card.updateComplete;
+    expect(t.floor()).toBe("Cellar");
+    navigate(`?floor=${c.floors![1].id}`);
+    await t.card.updateComplete;
+    expect(t.floor()).toBe("Ground");
+  });
+
+  it("keeps a floor picked from the switcher when the card reconnects", async () => {
+    const c = config();
+    history.replaceState(null, "", `${location.pathname}?floor=${c.floors![2].id}`);
+    const t = await mount(c);
+    await t.switchTo("Cellar");
+    t.card.remove();
+    document.body.append(t.card);
+    await t.card.updateComplete;
+    expect(t.floor()).toBe("Cellar");
+  });
+});
+
 describe("editing floor destinations", () => {
   it("lists the plan's floors, saves an explicit destination, and clears it", async () => {
     const c = config();
