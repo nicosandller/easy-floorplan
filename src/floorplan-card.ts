@@ -391,7 +391,10 @@ export class FloorplanCard extends LitElement {
     img.crossOrigin = "anonymous";
     const done = (blank: boolean) => {
       this._screenPending.delete(href);
-      if (this._screenBlank.size > 32) this._screenBlank.clear();
+      // Keep the 32 most recent results: drop the oldest, not the lot, so
+      // other screens' unchanged pictures are not measured again.
+      this._screenBlank.delete(href);
+      if (this._screenBlank.size >= 32) this._screenBlank.delete(this._screenBlank.keys().next().value as string);
       this._screenBlank.set(href, blank);
       this.requestUpdate();
     };
@@ -3442,7 +3445,7 @@ export class FloorplanCard extends LitElement {
                       ${(PLUS_LIGHTER ? o.paints : []).map((p, i) => {
                         const fid = `${mid}-ll-${i}`;
                         return svg`<filter id=${fid} color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=${gainMatrix(p.gain)} /></filter>
-                          <image href=${p.href} x="0" y="0" width=${c.width} height=${c.height} preserveAspectRatio=${fit}
+                          <image class=${p.flicker ? "fp-flicker" : ""} href=${p.href} x="0" y="0" width=${c.width} height=${c.height} preserveAspectRatio=${fit}
                             filter=${`url(#${fid})`} style="mix-blend-mode: plus-lighter" />`;
                       })}
                     </g>`;
@@ -3455,7 +3458,12 @@ export class FloorplanCard extends LitElement {
               // A capture that is entirely black (a streaming app blocks it)
               // is skipped, so a TV light layer can stand in for it. Each
               // picture is measured once, off-screen; until it is, it waits.
-              const scr = screenPaints(active, this.hass as never).filter((p) => p.showBlank || this._screenIsBlank(p.href) === false);
+              // The player's state comes from renderHass, so History Replay
+              // decides it; screens.ts hides the picture during replay.
+              const scr = screenPaints(active, renderHass, {
+                hassUrl: this.hass?.hassUrl ? (path: string) => this.hass!.hassUrl!(path) : undefined,
+                replay: replayState.enabled,
+              }).filter((p) => p.showBlank || this._screenIsBlank(p.href) === false);
               if (!scr.length) return nothing;
               return svg`<g class="fp-screens">${scr.map((p) => svg`<image class="fp-screen" href=${p.href} x="0" y="0" width="1" height="1"
                   preserveAspectRatio="none" transform=${p.matrix} opacity=${p.opacity} />`)}</g>`;

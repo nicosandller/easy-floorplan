@@ -203,7 +203,9 @@ distorted anyway.
   canvas, and follows the entity as the picture changes. It shows in any state but `off`,
   `standby`, `unavailable` and `unknown`, or only in the listed `states`. A capture that is entirely
   black (a streaming app that blocks screen capture) is not drawn unless `showBlank: true`,
-  so a TV light layer (`flicker: true`) can stand in for it. On a plan rendered with an
+  so a TV light layer (`flicker: true`) can stand in for it. During [History Replay](#history-replay)
+  no picture is drawn: the player's picture is not part of its history, so live content would
+  pass as the past. On a plan rendered with an
   orthographic camera every flat rectangle is a parallelogram on the canvas, so three
   corners place it exactly.
 

@@ -37,12 +37,26 @@ export function screenMatrix(c: FloorScreen["corners"]): string | undefined {
   return `matrix(${r(tr.x - tl.x)} ${r(tr.y - tl.y)} ${r(bl.x - tl.x)} ${r(bl.y - tl.y)} ${r(tl.x)} ${r(tl.y)})`;
 }
 
-/** The screens to draw on this floor right now. */
+/** How the card resolves a screen: where the URL helper comes from, and whether History Replay is on. */
+export interface ScreenContext {
+  /** Makes a relative `entity_picture` absolute (the live `hass.hassUrl`). */
+  hassUrl?: (path: string) => string;
+  /**
+   * History Replay is on. A player's picture is not part of its history (the
+   * `entity_picture` URL always serves the current frame), so during replay
+   * no picture is drawn rather than live content passing as the past.
+   */
+  replay?: boolean;
+}
+
+/** The screens to draw on this floor right now. `hass` is the replay-aware render state. */
 export function screenPaints(
   floor: Pick<Floor, "screens">,
-  hass: (Pick<RenderHass, "states"> & { hassUrl?: (path: string) => string }) | undefined,
+  hass: Pick<RenderHass, "states"> | undefined,
+  ctx: ScreenContext = {},
 ): ScreenPaint[] {
   const out: ScreenPaint[] = [];
+  if (ctx.replay) return out;
   for (const s of floor.screens ?? []) {
     if (!s?.entity) continue;
     const st = hass?.states[s.entity];
@@ -53,7 +67,7 @@ export function screenPaints(
     if (!matrix) continue;
     // entity_picture is a path on the Home Assistant server (with its own
     // access token); hassUrl makes it absolute where the frontend is elsewhere.
-    const href = pic.startsWith("/") && typeof hass?.hassUrl === "function" ? hass.hassUrl(pic) : pic;
+    const href = pic.startsWith("/") && ctx.hassUrl ? ctx.hassUrl(pic) : pic;
     const o = Number(s.opacity);
     out.push({ href, showBlank: s.showBlank === true, matrix, opacity: Number.isFinite(o) && o >= 0 && o <= 1 ? o : 1 });
   }

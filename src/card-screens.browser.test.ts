@@ -57,4 +57,40 @@ describe("screens", () => {
     await card.updateComplete;
     expect(img()).toBeNull();
   });
+
+  it("follows History Replay: no live picture on a TV that was off, nor passed off as the past", async () => {
+    const live = dataUrl("#3366cc");
+    const card = document.createElement("easy-floorplan-card") as FloorplanCard;
+    card.setConfig({ ...config(), historyReplay: { enabled: true, lookbackSeconds: 3600 } } as FloorplanCardConfig);
+    card.hass = hass("playing", live);
+    document.body.append(card);
+    await card.updateComplete;
+    const img = () => card.shadowRoot!.querySelector<SVGImageElement>(".fp-screen");
+    await until(() => !!img(), card);
+    expect(img()).not.toBeNull();
+    const controller = (card as unknown as { _replayController: {
+      state: { enabled: boolean; historyVisible: boolean };
+      historyService: () => { getStateAt: (t: number) => Map<string, unknown> };
+    } })._replayController;
+    const replayAt = async (state: string) => {
+      controller.state.enabled = true;
+      controller.state.historyVisible = true;
+      controller.historyService().getStateAt = () =>
+        new Map([["media_player.tv", { entity_id: "media_player.tv", state, attributes: { entity_picture: live } }]]);
+      card.requestUpdate();
+      await card.updateComplete;
+    };
+    // Live: playing. The replayed instant: off. The TV is dark.
+    await replayAt("off");
+    expect(img()).toBeNull();
+    // Playing then too, but the picture is today's frame: still dark.
+    await replayAt("playing");
+    expect(img()).toBeNull();
+    // Back to live: the picture returns.
+    controller.state.enabled = false;
+    controller.state.historyVisible = false;
+    card.requestUpdate();
+    await until(() => !!img(), card);
+    expect(img()).not.toBeNull();
+  });
 });
